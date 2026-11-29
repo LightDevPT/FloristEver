@@ -162,7 +162,7 @@ export class Player {
     this.y = clamp(this.y, mapBounds.minY, mapBounds.maxY);
   }
 
-  draw(ctx, basketCount = 0, basketCap = 10) {
+  draw(ctx, basketCount = 0, basketCap = 10, personalization = null) {
     assetManager.drawPlayer(
       ctx,
       this.x,
@@ -172,7 +172,9 @@ export class Player {
       this.walkTime,
       basketCount,
       basketCap,
-      this.isSeated
+      this.isSeated,
+      0,
+      personalization
     );
   }
 }

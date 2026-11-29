@@ -8,8 +8,11 @@ import { BOUQUET_CATEGORIES, calculateBouquetHarmony, SPECIAL_ORDERS, WRAPPERS }
 import { CUSTOMER_CONFIG } from './config/customers.js';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveData } from './save-migrations.mjs';
 import { createSaveBackupDocument, parseSaveBackupDocument } from './save-backup.js';
+import { createDefaultGreenhouseState, normalizeGreenhouseState } from './greenhouse-state.js';
+import { simulateGreenhouseOffline } from './greenhouse-sim.js';
 import { createDefaultSubsoloState, SubsoloManager } from './subsolo/subsolo-state.js';
 import { SUBSOLO_PRODUCTS } from './subsolo/subsolo-config.js';
+import { TERMS_ACCEPTANCE_KEY } from './config/terms.js';
 
 const STORAGE_KEY = 'floristever_save_v1';
 const BACKUP_STORAGE_KEY = 'floristever_save_backup_v1';
@@ -29,26 +32,6 @@ const FLOWER_MASTERY_MILESTONES = [
   { id: 'bouquet-muse', title: 'Inspiração de ramos', harvested: 0, sold: 0, usedInBouquets: 3 },
   { id: 'botanical-expert', title: 'Especialista botânica', harvested: 15, sold: 10, usedInBouquets: 8 }
 ];
-const ZONE_ACTIVITY_CONFIG = {
-  greenhouse: {
-    id: 'greenhouse',
-    name: 'Estufa das Brisas',
-    findings: [
-      { id: 'dew-leaf', name: 'Folha de orvalho', x: -950, y: 420 },
-      { id: 'glass-seed', name: 'Semente de vidro', x: -900, y: 350 },
-      { id: 'sun-petal', name: 'Pétala solar', x: -840, y: 430 }
-    ]
-  },
-  'night-garden': {
-    id: 'night-garden',
-    name: 'Jardim do Luar',
-    findings: [
-      { id: 'moon-dew', name: 'Orvalho lunar', x: 1885, y: 735 },
-      { id: 'star-seed', name: 'Semente estelar', x: 2015, y: 655 },
-      { id: 'silver-petal', name: 'Pétala prateada', x: 2140, y: 735 }
-    ]
-  }
-};
 const VISITOR_IDS = new Set(CUSTOMER_CONFIG.specialVisitors.map((visitor) => visitor.id));
 const PLACEABLE_DECORATION_INDICES = new Set([0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13]);
 const MIN_OWNED_PLOTS_PER_FLOWER = 2;
@@ -65,32 +48,6 @@ const WEEKLY_CHALLENGE_POOL = [
   { id: 'customers', title: 'A florista da vila', metric: 'customersServed', target: 25, rewardCoins: 350, rewardRep: 100, progressText: 'Atende clientes durante a semana.' },
   { id: 'earnings', title: 'Prosperidade floral', metric: 'totalCoinsEarned', target: 1200, rewardCoins: 400, rewardRep: 120, progressText: 'Ganha moedas com as tuas vendas.' },
   { id: 'flowers-sold', title: 'Balcão sempre cheio', metric: 'flowersSold', target: 80, rewardCoins: 400, rewardRep: 120, progressText: 'Vende flores aos clientes durante a semana.' }
-];
-const LONG_TERM_PROJECTS = [
-  {
-    id: 'greenhouse',
-    title: 'Restaurar a estufa',
-    description: 'Reúne recursos e experiência para recuperar a antiga estufa de vidro.',
-    requirements: [
-      { metric: 'totalHarvested', label: 'Flores colhidas', target: 30 },
-      { metric: 'customersServed', label: 'Clientes atendidos', target: 15 },
-      { metric: 'totalCoinsEarned', label: 'Moedas ganhas', target: 1000 }
-    ],
-    unlock: { level: 5, flowerSpecies: 5 },
-    zone: { id: 'greenhouse', name: 'Estufa das Brisas', x: -900, y: 400 }
-  },
-  {
-    id: 'night-garden',
-    title: 'Preparar o Jardim Noturno',
-    description: 'Cria um refúgio lunar com novas espécies e a experiência das tuas floradas.',
-    requirements: [
-      { metric: 'totalHarvested', label: 'Flores colhidas', target: 100 },
-      { metric: 'orderCycles', label: 'Floradas concluídas', target: 3 },
-      { metric: 'bouquetsCrafted', label: 'Ramos compostos', target: 8 }
-    ],
-    unlock: { level: 8, flowerSpecies: 12, greenhouse: true },
-    zone: { id: 'night-garden', name: 'Jardim do Luar', x: 2010, y: 720 }
-  }
 ];
 const HERBARIUM_EXHIBITIONS = [
   {
@@ -110,7 +67,6 @@ const HERBARIUM_EXHIBITIONS = [
 ];
 const VALID_FLOWER_IDS = new Set(FLOWER_ORDER);
 const VALID_ORDER_IDS = new Set(SPECIAL_ORDERS.map((order) => order.id));
-const VALID_PROJECT_IDS = new Set(LONG_TERM_PROJECTS.map((project) => project.id));
 const VALID_EXHIBITION_IDS = new Set(HERBARIUM_EXHIBITIONS.map((exhibition) => exhibition.id));
 const SAVE_DATA_KEYS = ['coins', 'reputation', 'level', 'stock', 'upgrades', 'plots'];
 
@@ -231,11 +187,19 @@ export class GameState {
       mobileControlLayout: 'left',
       mobileMoveControlSize: 'standard',
       mobileActionControlSize: 'standard',
+      personalization: {
+        gender: 'male',
+        skin: 'claro',
+        hair: 'castanho',
+        items: {},
+        outfits: [null, null, null]
+      },
       cinematicSeen: {
         floristever: false,
         subsolo: false
       }
     };
+    this.termsAcceptance = null;
 
     // Flores desbloqueadas para compra de parcelas
     this.unlockedFlowers = Object.fromEntries(
@@ -253,7 +217,7 @@ export class GameState {
     this.collection = { harvestedFlowers: {}, flowerRecords: {}, exhibitions: [] };
     this.favoriteObjective = null;
     this.specialVisitors = [];
-    this.zoneFindings = { greenhouse: [], 'night-garden': [] };
+    this.greenhouse = createDefaultGreenhouseState();
     this.gardenDecorations = {};
     this.gardenBetaStatuePosition = null;
     this.orders = JSON.parse(JSON.stringify(SPECIAL_ORDERS));
@@ -433,57 +397,18 @@ export class GameState {
     ]));
   }
 
-  getLongTermProjects() {
-    const flowerSpecies = FLOWER_ORDER.filter((flowerId) => (
-      this.collection.harvestedFlowers[flowerId] === true
-    )).length;
-    const metrics = {
-      totalHarvested: Math.max(0, Number(this.stats.totalHarvested) || 0),
-      customersServed: Math.max(0, Number(this.stats.customersServed) || 0),
-      totalCoinsEarned: Math.max(0, Number(this.stats.totalCoinsEarned) || 0),
-      bouquetsCrafted: Math.max(0, Number(this.stats.bouquetsCrafted) || 0),
-      orderCycles: Math.max(0, (Number(this.orderCycle) || 1) - 1)
-    };
-    const completed = {};
-
-    return LONG_TERM_PROJECTS.map((project) => {
-      const progress = project.requirements.map((requirement) => ({
-        ...requirement,
-        current: Math.min(requirement.target, metrics[requirement.metric] || 0)
-      }));
-      const projectComplete = progress.every((entry) => entry.current >= entry.target);
-      const levelUnlocked = this.level >= project.unlock.level;
-      const speciesUnlocked = flowerSpecies >= project.unlock.flowerSpecies;
-      const dependencyUnlocked = !project.unlock.greenhouse || completed.greenhouse === true;
-      const unlocked = projectComplete && levelUnlocked && speciesUnlocked && dependencyUnlocked;
-      completed[project.id] = unlocked;
-      return {
-        ...project,
-        progress,
-        complete: projectComplete,
-        flowerSpecies,
-        levelUnlocked,
-        speciesUnlocked,
-        dependencyUnlocked,
-        unlocked
-      };
-    });
-  }
-
   setFavoriteObjective(type, id) {
     if (type === null && id === null) {
       if (!this.favoriteObjective) return false;
       this.favoriteObjective = null;
     } else {
-      const validType = ['challenge', 'project', 'collection'].includes(type);
+      const validType = ['challenge', 'collection'].includes(type);
       const challenges = type === 'challenge' ? this.getChallenges() : null;
       const validId = type === 'challenge'
         ? [...challenges.daily, ...challenges.weekly].some((challenge) => challenge.id === id)
-        : type === 'project'
-          ? VALID_PROJECT_IDS.has(id)
-          : type === 'collection'
-            ? VALID_EXHIBITION_IDS.has(id)
-            : false;
+        : type === 'collection'
+          ? VALID_EXHIBITION_IDS.has(id)
+          : false;
       if (!validType || !validId) return false;
       if (this.favoriteObjective?.type === type && this.favoriteObjective.id === id) {
         this.favoriteObjective = null;
@@ -524,30 +449,6 @@ export class GameState {
         progress: challenge.progress,
         target: challenge.target,
         complete: challenge.complete,
-        unavailable: false
-      };
-    }
-
-    if (favorite.type === 'project') {
-      const project = this.getLongTermProjects().find((entry) => entry.id === favorite.id);
-      if (!project) return null;
-      const requirement = project.progress.find((entry) => entry.current < entry.target);
-      let nextStep = requirement
-        ? `${requirement.label}: ${requirement.current}/${requirement.target}.`
-        : project.unlocked
-          ? `Visita ${project.zone.name}.`
-          : !project.levelUnlocked
-            ? `Atinge o nível ${project.unlock.level}.`
-            : !project.speciesUnlocked
-              ? `Descobre ${project.unlock.flowerSpecies} espécies de flores.`
-              : `Conclui primeiro o projeto da ${LONG_TERM_PROJECTS[0].zone.name}.`;
-      return {
-        ...favorite,
-        title: project.title,
-        nextStep,
-        progress: project.progress.filter((entry) => entry.current >= entry.target).length,
-        target: project.progress.length,
-        complete: project.unlocked,
         unavailable: false
       };
     }
@@ -621,33 +522,6 @@ export class GameState {
       completed: milestones.filter((milestone) => milestone.complete).length,
       total: milestones.length
     };
-  }
-
-  getZoneActivities() {
-    return Object.values(ZONE_ACTIVITY_CONFIG).map((zone) => ({
-      id: zone.id,
-      name: zone.name,
-      findings: zone.findings.map((finding) => ({
-        ...finding,
-        found: this.zoneFindings[zone.id].includes(finding.id)
-      })),
-      complete: zone.findings.every((finding) => this.zoneFindings[zone.id].includes(finding.id))
-    }));
-  }
-
-  discoverZoneFinding(zoneId, findingId) {
-    const zone = ZONE_ACTIVITY_CONFIG[zoneId];
-    if (!zone || !zone.findings.some((finding) => finding.id === findingId)) return false;
-    if (this.zoneFindings[zoneId].includes(findingId)) return false;
-    const project = this.getLongTermProjects().find((entry) => entry.zone.id === zoneId);
-    if (!project?.unlocked) return false;
-    this.zoneFindings[zoneId].push(findingId);
-    if (!this.save()) {
-      this.zoneFindings[zoneId].pop();
-      return false;
-    }
-    this.notify('zone_finding_discovered', { zoneId, findingId });
-    return true;
   }
 
   recordSpecialVisitor(visitorId) {
@@ -1465,6 +1339,7 @@ export class GameState {
       bouquetSpecializations: this.bouquetSpecializations,
       storeName: this.storeName,
       settings: this.settings,
+      termsAcceptance: this.termsAcceptance,
       unlockedFlowers: this.unlockedFlowers,
       discoveredBouquets: this.discoveredBouquets,
       collection: this.collection,
@@ -1477,7 +1352,6 @@ export class GameState {
       lastBackupImportId: this.lastBackupImportId,
       favoriteObjective: this.favoriteObjective,
       specialVisitors: this.specialVisitors,
-      zoneFindings: this.zoneFindings,
       gardenDecorations: this.gardenDecorations,
       gardenBetaStatuePosition: this.gardenBetaStatuePosition,
       tutorial: this.tutorial,
@@ -1493,6 +1367,7 @@ export class GameState {
         wateredUntil: Number.isFinite(p.wateredUntil) ? p.wateredUntil : 0,
         flowers: p.flowers.map(f => ({ progress: Math.min(1.0, f.progress) }))
       })),
+      greenhouse: this.greenhouse,
       subsolo: this.subsolo,
       lastSaveTime: this.lastSaveTime
     };
@@ -1717,11 +1592,57 @@ export class GameState {
           : null;
       }
       this.settings = { ...this.settings, ...(data.settings || {}) };
+      this.termsAcceptance = data.termsAcceptance && typeof data.termsAcceptance === 'object'
+        ? {
+            version: typeof data.termsAcceptance.version === 'string' ? data.termsAcceptance.version : null,
+            accepted: data.termsAcceptance.accepted === true,
+            acceptedAt: typeof data.termsAcceptance.acceptedAt === 'string'
+              ? data.termsAcceptance.acceptedAt
+              : null,
+            refusedAt: typeof data.termsAcceptance.refusedAt === 'string'
+              ? data.termsAcceptance.refusedAt
+              : null
+          }
+        : null;
+      if (this.termsAcceptance) {
+        try {
+          localStorage.setItem(TERMS_ACCEPTANCE_KEY, JSON.stringify(
+            this.termsAcceptance.accepted
+              ? {
+                  version: this.termsAcceptance.version,
+                  accepted: true,
+                  acceptedAt: this.termsAcceptance.acceptedAt
+                }
+              : {
+                  version: this.termsAcceptance.version,
+                  accepted: false,
+                  refusedAt: this.termsAcceptance.refusedAt
+                }
+          ));
+        } catch (_) {}
+      }
       this.settings.cinematicSeen = {
         floristever: data.settings?.cinematicSeen?.floristever === true,
         subsolo: data.settings?.cinematicSeen?.subsolo === true
       };
+      const personalization = data.settings?.personalization;
+      this.settings.personalization = {
+        gender: personalization?.gender === 'female' ? 'female' : 'male',
+        skin: ['claro', 'medio', 'escuro', 'profundo'].includes(personalization?.skin)
+          ? personalization.skin
+          : 'claro',
+        hair: ['castanho', 'preto', 'louro', 'ruivo', 'cinza'].includes(personalization?.hair)
+          ? personalization.hair
+          : 'castanho',
+        items: personalization?.items && typeof personalization.items === 'object'
+          ? personalization.items
+          : {},
+        outfits: Array.isArray(personalization?.outfits)
+          ? personalization.outfits.slice(0, 3)
+          : [null, null, null]
+      };
       this.unlockedFlowers = { ...this.unlockedFlowers, ...(data.unlockedFlowers || {}) };
+      this.greenhouse = normalizeGreenhouseState(data.greenhouse);
       if (Array.isArray(data.discoveredBouquets)) {
         this.discoveredBouquets = data.discoveredBouquets
           .map((recipe) => typeof recipe === 'string' ? recipe.split('+') : [])
@@ -1836,7 +1757,6 @@ export class GameState {
         && typeof savedFavorite === 'object'
         && (
           (savedFavorite.type === 'challenge' && typeof savedFavorite.id === 'string')
-          || (savedFavorite.type === 'project' && VALID_PROJECT_IDS.has(savedFavorite.id))
           || (savedFavorite.type === 'collection' && VALID_EXHIBITION_IDS.has(savedFavorite.id))
         )
         ? { type: savedFavorite.type, id: savedFavorite.id }
@@ -1844,12 +1764,6 @@ export class GameState {
       this.specialVisitors = Array.isArray(data.specialVisitors)
         ? [...new Set(data.specialVisitors.filter((id) => VISITOR_IDS.has(id)))]
         : [];
-      this.zoneFindings = Object.fromEntries(Object.entries(ZONE_ACTIVITY_CONFIG).map(([zoneId, zone]) => [
-        zoneId,
-        Array.isArray(data.zoneFindings?.[zoneId])
-          ? [...new Set(data.zoneFindings[zoneId].filter((id) => zone.findings.some((finding) => finding.id === id)))]
-          : []
-      ]));
       this.gardenDecorations = Object.fromEntries(
         Object.entries(data.gardenDecorations || {}).flatMap(([indexText, position]) => {
           const index = Number(indexText);
@@ -2060,6 +1974,10 @@ export class GameState {
 
   processOfflineEmployment(lastSaveTime, now = Date.now()) {
     const lastSavedAt = Number(lastSaveTime);
+    const greenhouseSavedAt = Number(this.greenhouse?.lastUpdatedAt) || lastSavedAt;
+    if (Number.isFinite(greenhouseSavedAt) && greenhouseSavedAt > 0 && now > greenhouseSavedAt) {
+      this.greenhouse = simulateGreenhouseOffline(this.greenhouse, now - greenhouseSavedAt, now);
+    }
     if (!Number.isFinite(lastSavedAt) || lastSavedAt <= 0 || now <= lastSavedAt) {
       return { offlineGain: 0, wagesPaid: 0, suspendedRoles: [] };
     }

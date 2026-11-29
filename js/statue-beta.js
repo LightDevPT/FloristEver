@@ -2,7 +2,7 @@ const WIDTH = 680;
 const HEIGHT = 520;
 const BASE_X = 340;
 const BASE_Y = 472;
-const RESOLUTION = 2;
+const RESOLUTION = 3;
 
 let cache = null;
 

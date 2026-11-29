@@ -153,7 +153,7 @@ export class SubsoloManager {
    */
   payConcession() {
     if (this.data.concessaoPaga) return true;
-    if (this.gameState.coins < SUBSOLO_CONCESSION_COST) return false;
+    if (!this.canAccessGrate() || this.gameState.coins < SUBSOLO_CONCESSION_COST) return false;
 
     this.gameState.coins -= SUBSOLO_CONCESSION_COST;
     this.data.concessaoPaga = true;

@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="light-login-api-base" content="https://floristever.netlify.app/api/v1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://floristever.netlify.app; media-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://floristever.netlify.app; media-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'">
   <meta name="referrer" content="no-referrer">
 
   <!-- PWA Manifest -->
@@ -21,24 +21,25 @@
 
   <!-- Google Fonts com fallback seguro -->
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="settings-personalization.css">
 </head>
 <body>
   <!-- Container Principal do Jogo -->
   <div id="loading-screen" class="loading-screen" role="status" aria-live="polite" aria-busy="true">
-    <div class="loading-card cozy-card">
-      <img
-        id="loading-brand-logo"
-        class="loading-brand-logo"
-        src="imagens/FloristEver_com_fundo_1x1.svg"
-        alt="FloristEver"
-        decoding="async"
-        fetchpriority="high"
-      >
-      <span id="loading-brand-fallback" class="loading-brand-fallback hidden" aria-hidden="true">LIGHT GROUP</span>
-      <div class="loading-spinner" aria-hidden="true"></div>
-      <p>Preparando o jardim...</p>
-      <span class="loading-powered-by">Powered by <strong>Light Group</strong></span>
-    </div>
+    <img
+      id="loading-brand-logo"
+      src="imagens/FloristEver_com_fundo_1x1.svg"
+      alt=""
+      aria-hidden="true"
+      hidden
+    >
+    <iframe
+      id="floristever-loading-frame"
+      class="floristever-loading-frame"
+      src="./cinematic-assets/FloristEver_Tela_de_Carregamento.html"
+      title="A carregar FloristEver"
+      tabindex="-1"
+    ></iframe>
   </div>
 
   <div id="game-container">
@@ -235,7 +236,6 @@
       </div>
       <canvas id="minimap-canvas" width="240" height="160" role="img" aria-label="Mapa interativo. Seleciona um local para caminhar até lá."></canvas>
       <p>Seleciona um local para caminhar até lá.</p>
-      <div id="map-zone-destinations" class="map-zone-destinations" aria-label="Destinos desbloqueados"></div>
     </aside>
 
     <!-- Balão de Tutorial Não-Intrusivo -->
@@ -349,16 +349,6 @@
         </div>
         <div class="modal-body">
           <p class="modal-intro">Completa objetivos diários e semanais, depois reclama as recompensas antes de as missões renovarem.</p>
-          <section class="long-term-projects" aria-labelledby="long-term-projects-title">
-            <h3 id="long-term-projects-title">Projetos de longo prazo</h3>
-            <p class="finance-note">O progresso fica guardado entre sessões e nunca expira.</p>
-            <div id="long-term-projects-list" class="long-term-projects-list"></div>
-          </section>
-          <section class="long-term-projects zone-activities" aria-labelledby="zone-activities-title">
-            <h3 id="zone-activities-title">Pequenas descobertas das zonas</h3>
-            <p class="finance-note">Explora as zonas desbloqueadas e encontra as recordações escondidas. São colecionáveis visuais, sem prémios de moedas.</p>
-            <div id="zone-activities-list" class="zone-activities-list"></div>
-          </section>
           <div id="shop-challenges-list" class="shop-challenges-list"></div>
         </div>
       </div>
@@ -640,13 +630,14 @@
             <button type="button" class="settings-tab is-active" id="settings-tab-general" role="tab" aria-selected="true" aria-controls="settings-panel-general" data-settings-tab="general"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10L12 3L21 10V19A2 2 0 0 1 19 21H14V14H10V21H5A2 2 0 0 1 3 19V10Z"/></svg></span> Geral</button>
             <button type="button" class="settings-tab" id="settings-tab-controls" role="tab" aria-selected="false" aria-controls="settings-panel-controls" data-settings-tab="controls" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 8H17A4 4 0 0 1 20.9 11.1L21.7 15A2 2 0 0 1 18.4 17L15.5 14.5H8.5L5.6 17A2 2 0 0 1 2.3 15L3.1 11.1A4 4 0 0 1 7 8Z"/><path d="M7 10.5V13.5M5.5 12H8.5"/><circle cx="16.5" cy="11.5" r=".8"/><circle cx="18.5" cy="13.5" r=".8"/></svg></span> Controlos</button>
             <button type="button" class="settings-tab" id="settings-tab-appearance" role="tab" aria-selected="false" aria-controls="settings-panel-appearance" data-settings-tab="appearance" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="5.6" r="2.5"/><circle cx="17.5" cy="9.5" r="2.5"/><circle cx="15.4" cy="16" r="2.5"/><circle cx="8.6" cy="16" r="2.5"/><circle cx="6.5" cy="9.5" r="2.5"/></svg></span> Aparência</button>
+            <button type="button" class="settings-tab" id="settings-tab-personalization" role="tab" aria-selected="false" aria-controls="settings-panel-personalization" data-settings-tab="personalization" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L14.2 9.8L20.5 12L14.2 14.2L12 20.5L9.8 14.2L3.5 12L9.8 9.8L12 3.5Z"/><path d="M19 3V7M17 5H21M5 17V21M3 19H7"/></svg></span> Personalização</button>
             <button type="button" class="settings-tab" id="settings-tab-account" role="tab" aria-selected="false" aria-controls="settings-panel-account" data-settings-tab="account" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.3"/><path d="M5 21C5.7 17.4 8.2 15.5 12 15.5S18.3 17.4 19 21"/></svg></span> Conta</button>
             <button type="button" class="settings-tab" id="settings-tab-system" role="tab" aria-selected="false" aria-controls="settings-panel-system" data-settings-tab="system" tabindex="-1"><span class="settings-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8V5M12 19V21.2M2.8 12H5M19 12H21.2M5.5 5.5L7.1 7.1M16.9 16.9L18.5 18.5M18.5 5.5L16.9 7.1M7.1 16.9L5.5 18.5"/></svg></span> Sistema</button>
           </nav>
           <div class="settings-content">
             <div class="modal-body settings-form">
               <section class="settings-panel is-active" id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
-                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true">⌂</span><div><h3>O teu espaço</h3><p>Personaliza a floricultura e o ambiente sonoro.</p></div></div>
+                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10L12 3L21 10V19A2 2 0 0 1 19 21H14V14H10V21H5A2 2 0 0 1 3 19V10Z"/></svg></span><div><h3>O teu espaço</h3><p>Personaliza a floricultura e o ambiente sonoro.</p></div></div>
                 <section class="settings-card setting-item">
                   <label for="store-name-input">Nome da floricultura</label>
                   <div class="store-name-editor">
@@ -675,7 +666,7 @@
               </section>
 
               <section class="settings-panel" id="settings-panel-controls" role="tabpanel" aria-labelledby="settings-tab-controls" data-settings-panel="controls" hidden>
-                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true">⌖</span><div><h3>Controlos e interface</h3><p>Ajusta a forma como exploras e organizas o jardim.</p></div></div>
+                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 8H17A4 4 0 0 1 20.9 11.1L21.7 15A2 2 0 0 1 18.4 17L15.5 14.5H8.5L5.6 17A2 2 0 0 1 2.3 15L3.1 11.1A4 4 0 0 1 7 8Z"/><path d="M7 10.5V13.5M5.5 12H8.5"/><circle cx="16.5" cy="11.5" r=".8"/><circle cx="18.5" cy="13.5" r=".8"/></svg></span><div><h3>Controlos e interface</h3><p>Ajusta a forma como exploras e organizas o jardim.</p></div></div>
                 <section id="mobile-control-settings" class="settings-card setting-item" aria-labelledby="mobile-control-settings-title">
                   <h4 id="mobile-control-settings-title">Controlos no telemóvel</h4>
                   <p class="setting-help">Escolhe o lado do movimento e ajusta o tamanho dos controlos.</p>
@@ -695,7 +686,7 @@
               </section>
 
               <section class="settings-panel" id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" data-settings-panel="appearance" hidden>
-                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true">✿</span><div><h3>Aparência do jardim</h3><p>Escolhe um ambiente e define o teu estilo de decoração.</p></div></div>
+                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="5.6" r="2.5"/><circle cx="17.5" cy="9.5" r="2.5"/><circle cx="15.4" cy="16" r="2.5"/><circle cx="8.6" cy="16" r="2.5"/><circle cx="6.5" cy="9.5" r="2.5"/></svg></span><div><h3>Aparência do jardim</h3><p>Escolhe um ambiente e define o teu estilo de decoração.</p></div></div>
                 <section class="settings-card setting-item" aria-labelledby="graphics-quality-title">
                   <h4 id="graphics-quality-title">Qualidade gráfica</h4>
                   <p class="setting-help">Escolhe o equilíbrio entre detalhe visual e fluidez. A alteração aplica-se de imediato.</p>
@@ -731,13 +722,17 @@
                 </section>
               </section>
 
+              <section class="settings-panel" id="settings-panel-personalization" role="tabpanel" aria-labelledby="settings-tab-personalization" data-settings-panel="personalization" hidden>
+                <div id="settings-personalization-content"></div>
+              </section>
+
               <section class="settings-panel" id="settings-panel-account" role="tabpanel" aria-labelledby="settings-tab-account" data-settings-panel="account" hidden>
-                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true">♡</span><div><h3>Conta Light Group</h3><p>Desativado: a criação de contas e o início de sessão não estão disponíveis. O progresso continua guardado neste dispositivo.</p></div></div>
+                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.3"/><path d="M5 21C5.7 17.4 8.2 15.5 12 15.5S18.3 17.4 19 21"/></svg></span><div><h3>Conta Light Group</h3><p>Desativado: a criação de contas e o início de sessão não estão disponíveis. O progresso continua guardado neste dispositivo.</p></div></div>
                 <div class="settings-card account-setting-item"><div id="account-settings-panel"></div></div>
               </section>
 
               <section class="settings-panel" id="settings-panel-system" role="tabpanel" aria-labelledby="settings-tab-system" data-settings-panel="system" hidden>
-                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true">⚙</span><div><h3>Sistema e ajuda</h3><p>Ajuda, detalhes da aplicação e ações de manutenção.</p></div></div>
+                <div class="settings-panel-heading"><span class="settings-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8V5M12 19V21.2M2.8 12H5M19 12H21.2M5.5 5.5L7.1 7.1M16.9 16.9L18.5 18.5M18.5 5.5L16.9 7.1M7.1 16.9L5.5 18.5"/></svg></span><div><h3>Sistema e ajuda</h3><p>Ajuda, detalhes da aplicação e ações de manutenção.</p></div></div>
                 <div id="native-display-setting" class="settings-card setting-item hidden"><label for="native-display-mode">Modo de ecrã</label><select id="native-display-mode" class="native-display-select"><option value="fullscreen">Tela Cheia</option><option value="borderless">Janela Cheia</option><option value="windowed">Janela</option></select><p class="setting-help">Escolhe como a aplicação ocupa o ecrã.</p></div>
                 <section id="developer-tools-panel" class="developer-tools-panel hidden" aria-labelledby="developer-tools-title"></section>
                 <section class="settings-card setting-item"><h4>Aprender a jogar</h4><p class="setting-help">Revê os controlos, as vendas, os menus e a progressão.</p><button type="button" id="btn-replay-tutorial" class="btn-secondary">Ver novamente</button></section>
@@ -792,6 +787,24 @@
             <button type="button" id="btn-confirm-compost" class="btn-primary" disabled>Descartar selecionadas</button>
           </div>
         </div>
+      </section>
+    </div>
+
+    <!-- Aviso de atualização dos Termos para jogadores existentes -->
+    <div id="modal-terms-update" class="modal-backdrop terms-update-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="terms-update-title" aria-describedby="terms-update-description">
+      <section class="modal-window cozy-card terms-update-window">
+        <div class="terms-update-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3L21 7V12C21 17 17.4 20.5 12 22C6.6 20.5 3 17 3 12V7L12 3Z" fill="#FFFDF8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8V13M12 16.5V16.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        <h2 id="terms-update-title">Termos atualizados</h2>
+        <p id="terms-update-description">Revisámos e atualizamos os Termos e Condições do FloristEver para a versão 1.1. Tens de aceitar os novos termos para continuar a jogar.</p>
+        <div class="terms-update-version">Versão 1.1 · Entrada em vigor 29/11/2026</div>
+        <div class="terms-update-actions">
+          <button type="button" id="btn-terms-update-view" class="btn-secondary">Ler os Termos</button>
+          <button type="button" id="btn-terms-update-accept" class="btn-primary">Aceitar e continuar</button>
+          <button type="button" id="btn-terms-update-refuse" class="btn-secondary terms-update-refuse">Recusar</button>
+        </div>
+        <p id="terms-update-status" class="terms-update-status" role="status" aria-live="polite"></p>
       </section>
     </div>
 
@@ -918,7 +931,7 @@
     <div id="modal-subsolo-cultivo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cultivo-title">
       <div class="modal-window cozy-card subsolo-modal-window">
         <div class="modal-header subsolo-modal-header">
-          <h2 id="cultivo-title"><span class="modal-title-icon"><svg class="hud-svg-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22V13" stroke="#10B981" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13C12 8.5 16.5 7 20 7C20 11 17 15 12 15" fill="#34D399" stroke="#059669" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 16C12 13 8.5 11.5 5 12C5 15.5 8 17.5 12 17.5" fill="#10B981" stroke="#047857" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 3L10.5 5.5M15 3L13.5 5.5M12 2V5" stroke="#C084FC" stroke-width="1.6" stroke-linecap="round"/></svg></span> Estufa Subterrânea (Cultivo UV)</h2>
+          <h2 id="cultivo-title"><span class="modal-title-icon"><svg class="hud-svg-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22V13" stroke="#10B981" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13C12 8.5 16.5 7 20 7C20 11 17 15 12 15" fill="#34D399" stroke="#059669" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 16C12 13 8.5 11.5 5 12C5 15.5 8 17.5 12 17.5" fill="#10B981" stroke="#047857" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 3L10.5 5.5M15 3L13.5 5.5M12 2V5" stroke="#C084FC" stroke-width="1.6" stroke-linecap="round"/></svg></span> Cultivo — EM BREVE</h2>
           <button type="button" class="btn-close-modal btn-close-subsolo" data-close-subsolo="modal-subsolo-cultivo" aria-label="Fechar">✕</button>
         </div>
         <div class="modal-body subsolo-modal-body">

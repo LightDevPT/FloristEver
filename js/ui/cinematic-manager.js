@@ -122,8 +122,8 @@ export class CinematicManager {
       this.frame.src = active.cinematic.src;
       this.loadTimeout = window.setTimeout(() => {
         if (this.active !== active || active.ready) return;
-        this.showLoadError();
-      }, 12000);
+        this.failToLoad(active);
+      }, 8000);
     }, 0);
   }
 
@@ -135,7 +135,7 @@ export class CinematicManager {
     const canvas = contentDocument?.querySelector('canvas');
     const controls = contentDocument?.querySelector('.bar');
     if (!canvas || !controls) {
-      this.showLoadError();
+      this.failToLoad(active);
       return;
     }
 
@@ -223,6 +223,13 @@ export class CinematicManager {
     this.errorMessage.textContent = 'Não foi possível carregar a apresentação. Tenta novamente para a ver completa.';
     this.error.classList.remove('hidden');
     this.retryButton.focus();
+  }
+
+  failToLoad(active) {
+    if (this.active !== active) return;
+    const onComplete = active.onComplete;
+    this.close(active);
+    onComplete?.();
   }
 
   retry() {

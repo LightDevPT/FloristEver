@@ -3,7 +3,7 @@
 // Gestão de transições, ciclo visual, saída de emergência e kill-switch
 // ========================================================
 
-import { SUBSOLO_ENABLED } from './subsolo-config.js';
+import { SUBSOLO_ENABLED, SUBSOLO_UNLOCK_LEVEL } from './subsolo-config.js';
 
 export const SCENE_STATES = Object.freeze({
   SUPERFICIE: 'SUPERFICIE',
@@ -279,8 +279,24 @@ export class SceneManager {
     ctx.ellipse(x, y, radius, radius * 0.65, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Brilho discreto quando desbloqueado
-    const pulse = 0.3 + 0.2 * Math.sin(performance.now() / 400);
+    const manager = this.game.state?.subsoloManager;
+    const level = this.game.state?.level || 0;
+    const canAccess = manager?.canAccessGrate() === true;
+    const label = level < SUBSOLO_UNLOCK_LEVEL
+      ? `SUBSOLO · NÍVEL ${SUBSOLO_UNLOCK_LEVEL}`
+      : canAccess
+        ? manager.data.concessaoPaga ? 'SUBSOLO · ENTRAR' : 'SUBSOLO · COMPRAR ACESSO'
+        : 'SUBSOLO · ATIVA NAS DEFINIÇÕES';
+    ctx.fillStyle = canAccess ? 'rgba(45, 37, 54, 0.94)' : 'rgba(42, 47, 51, 0.92)';
+    ctx.fillRect(x - 86, y - radius - 30, 172, 20);
+    ctx.fillStyle = '#FFFDF6';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y - radius - 20);
+
+    // Brilho discreto quando o jogador pode aceder à entrada.
+    const pulse = canAccess ? 0.3 + 0.2 * Math.sin(performance.now() / 400) : 0.12;
     ctx.fillStyle = `rgba(181, 107, 255, ${pulse})`;
     ctx.beginPath();
     ctx.arc(x, y - 2, 4, 0, Math.PI * 2);

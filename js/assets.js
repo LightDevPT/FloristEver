@@ -387,7 +387,216 @@ class AssetManager {
 
   _fs(ctx, fill) { ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); }
 
-  drawPlayer(ctx, x, y, facing = 1, isWalking = false, walkTime = 0, basketCount = 0, basketCap = 10, isSeated = false, outfit = 0) {
+  drawPersonalizedPlayer(ctx, x, y, facing, isWalking, walkTime, basketCount, isSeated, personalization) {
+    const data = personalization && typeof personalization === 'object' ? personalization : {};
+    const female = data.gender === 'female';
+    const skinById = {
+      claro: '#FFEBD1',
+      medio: '#E8B98F',
+      escuro: '#9B6440',
+      profundo: '#6E4430'
+    };
+    const hairById = {
+      castanho: '#6B4630',
+      preto: '#2F241F',
+      louro: '#D9A441',
+      ruivo: '#B5523B',
+      cinza: '#C9C5BD'
+    };
+    const palette = themeManager.assetPalette;
+    const items = data.items || {};
+    const colorFor = (slot, fallback) => {
+      const hexById = {
+        musgo: '#4f7a5e',
+        petala: '#e58fa6',
+        girassol: '#f2c14e',
+        ceu: '#7fb3d5',
+        lilas: '#a98ad1',
+        outono: '#e0864a',
+        papoila: '#d6483f',
+        creme: '#f5ecd7',
+        terra: '#8a5a3b',
+        carvao: '#3b4540'
+      };
+      return hexById[items[slot]?.color] || fallback;
+    };
+    const skin = skinById[data.skin] || '#FFEBD1';
+    const hair = hairById[data.hair] || palette.earthBrown;
+    const bounce = isWalking ? Math.sin(walkTime * 12) * 3 : 0;
+    const legOffset = isSeated ? 0 : isWalking ? Math.sin(walkTime * 12) * 5 : 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing >= 0 ? 1 : -1, 1);
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = palette.deepGreen;
+
+    ctx.fillStyle = 'rgba(47, 93, 74, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 16, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bottomId = items.bottom?.id;
+    const bottomColor = colorFor('bottom', '#8a5a3b');
+    const shoesId = items.shoes?.id;
+    const shoesColor = colorFor('shoes', palette.wood);
+    ctx.beginPath();
+    ctx.roundRect(-8 - legOffset, 7 - bounce, 16, female ? 12 : 11, 5);
+    ctx.fillStyle = bottomId === 'saia'
+      ? bottomColor
+      : bottomId === 'calcoes'
+        ? bottomColor
+        : bottomId === 'macacao'
+          ? bottomColor
+          : bottomId === 'calcas'
+            ? bottomColor
+            : palette.wood;
+    ctx.fill();
+    ctx.stroke();
+    if (bottomId === 'saia') {
+      ctx.beginPath();
+      ctx.moveTo(-10, 7 - bounce);
+      ctx.lineTo(10, 7 - bounce);
+      ctx.quadraticCurveTo(17, 15 - bounce, 14, 17 - bounce);
+      ctx.quadraticCurveTo(0, 20 - bounce, -14, 17 - bounce);
+      ctx.closePath();
+      ctx.fillStyle = bottomColor;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.ellipse(-7, 16 - bounce + legOffset, 6, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(7, 16 - bounce - legOffset, 6, 4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = shoesId === 'sapatilhas'
+      ? shoesColor
+      : shoesId === 'sandalias'
+        ? '#f5ecd7'
+        : shoesId === 'botas'
+          ? shoesColor
+          : palette.wood;
+    ctx.fill();
+    ctx.stroke();
+
+    const bodyTop = isSeated ? -5 : -2 - bounce;
+    const topId = items.top?.id;
+    const topColor = colorFor('top', palette.peonyPink);
+    ctx.beginPath();
+    ctx.roundRect(-12, bodyTop, 24, isSeated ? 19 : 20, [5, 5, 8, 8]);
+    ctx.fillStyle = topId === 'camisola'
+      ? topColor
+      : topId === 'xadrez'
+        ? topColor
+        : topId === 'colete'
+          ? colorFor('top', palette.leafGreen)
+          : topId === 'tshirt'
+            ? topColor
+            : palette.leafGreen;
+    ctx.fill();
+    ctx.stroke();
+
+    const apronId = items.apron?.id;
+    if (apronId) {
+      const apronColor = colorFor('apron', '#e58fa6');
+      ctx.beginPath();
+      ctx.roundRect(-8, bodyTop + 2, 16, 20, [4, 4, 6, 6]);
+      ctx.fillStyle = apronColor;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = palette.cream;
+      ctx.fillRect(-4, bodyTop + 10, 8, 5);
+      ctx.strokeRect(-4, bodyTop + 10, 8, 5);
+    }
+
+    ctx.beginPath();
+    ctx.arc(-13, bodyTop + 5, 5, 0, Math.PI * 2);
+    ctx.arc(13, bodyTop + 5, 5, 0, Math.PI * 2);
+    ctx.fillStyle = skin;
+    ctx.fill();
+    ctx.stroke();
+
+    const headY = (isSeated ? -14 : -11) - bounce;
+    ctx.beginPath();
+    ctx.arc(0, headY, 11, 0, Math.PI * 2);
+    ctx.fillStyle = skin;
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, headY - 3, 12, Math.PI, Math.PI * 2);
+    ctx.fillStyle = hair;
+    ctx.fill();
+    ctx.stroke();
+    if (female) {
+      ctx.beginPath();
+      ctx.roundRect(-13, headY - 6, 7, 18, 5);
+      ctx.roundRect(6, headY - 6, 7, 18, 5);
+      ctx.fillStyle = hair;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = palette.deepGreen;
+    ctx.beginPath();
+    ctx.arc(-3, headY + 1, 1.4, 0, Math.PI * 2);
+    ctx.arc(3, headY + 1, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hatId = items.hat?.id;
+    if (hatId === 'palha') {
+      ctx.beginPath();
+      ctx.ellipse(0, headY - 12, 17, 6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = palette.cream;
+      ctx.fill();
+      ctx.stroke();
+    } else if (hatId === 'boina') {
+      ctx.beginPath();
+      ctx.ellipse(0, headY - 10, 12, 7, 0, 0, Math.PI * 2);
+      ctx.fillStyle = colorFor('hat', palette.wood);
+      ctx.fill();
+      ctx.stroke();
+    } else if (hatId === 'coroa') {
+      const colors = [palette.peonyPink, '#fff', palette.sunYellow, palette.lavender];
+      colors.forEach((color, index) => {
+        ctx.beginPath();
+        ctx.arc(-9 + index * 6, headY - 12, 3, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      });
+    }
+
+    const accessoryId = items.accessory?.id;
+    if (accessoryId === 'cesto') {
+      ctx.beginPath();
+      ctx.roundRect(10, -2 - bounce, 14, 12, 4);
+      ctx.fillStyle = palette.wood;
+      ctx.fill();
+      ctx.stroke();
+      if (basketCount > 0) {
+        ctx.beginPath();
+        ctx.arc(14, -5 - bounce, 4, 0, Math.PI * 2);
+        ctx.fillStyle = palette.peonyPink;
+        ctx.fill();
+      }
+    }
+
+    themeManager.drawLayer(ctx, 'drawPlayerAccessory', 0, 0, bounce, isSeated);
+    ctx.restore();
+  }
+
+  drawPlayer(ctx, x, y, facing = 1, isWalking = false, walkTime = 0, basketCount = 0, basketCap = 10, isSeated = false, outfit = 0, personalization = null) {
+    const data = personalization && typeof personalization === 'object' ? personalization : null;
+    const hasPersonalCustomization = !!data && (
+      data.gender !== 'male'
+      || data.skin !== 'claro'
+      || data.hair !== 'castanho'
+      || Object.keys(data.items || {}).length > 0
+    );
+    if (hasPersonalCustomization) {
+      this.drawPersonalizedPlayer(ctx, x, y, facing, isWalking, walkTime, basketCount, isSeated, personalization);
+      return;
+    }
     this.drawCustomOrFallback(ctx, outfit === 1 ? 'playerAlt' : 'player', x, y, 48, 54, () => {
       const palette = themeManager.assetPalette;
       ctx.save();

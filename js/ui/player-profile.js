@@ -5,6 +5,7 @@ import {
 } from '../player-data-store.js';
 import { BETA_PROGRAM, isBetaProgramVersionEligible } from '../config/beta-program.js';
 import { drawBetaStatue, isBetaTester } from '../statue-beta.js';
+import { getIcon } from '../icons.js';
 
 function formatPlayTime(milliseconds) {
   const minutes = Math.floor(milliseconds / 60_000);
@@ -261,6 +262,19 @@ export class PlayerProfileUi {
       section.appendChild(badge);
     }
 
+    const preview = document.createElement('canvas');
+    preview.className = 'player-profile-beta-preview';
+    preview.width = 280;
+    preview.height = 216;
+    preview.setAttribute('role', 'img');
+    preview.setAttribute('aria-label', 'Pré-visualização de alta qualidade da estátua BETA Mãos que cuidam');
+    const context = preview.getContext('2d');
+    if (!context) throw new Error('Não foi possível criar a pré-visualização da estátua BETA.');
+    drawBetaStatue(context, 140, 201, { scale: 0.35, time: 0 });
+    const description = document.createElement('p');
+    description.textContent = 'Estátua comemorativa “Mãos que cuidam”, dedicada aos jogadores que acompanharam o jardim nesta versão.';
+    section.append(preview, description);
+
     if (record.pendingRestore) {
       const restoreMessage = document.createElement('p');
       restoreMessage.textContent = 'Aguarda a recuperação do backup terminar antes de resgatar ou colocar recompensas.';
@@ -291,19 +305,9 @@ export class PlayerProfileUi {
       return;
     }
 
-    const preview = document.createElement('canvas');
-    preview.className = 'player-profile-beta-preview';
-    preview.width = 240;
-    preview.height = 185;
-    preview.setAttribute('role', 'img');
-    preview.setAttribute('aria-label', 'Pré-visualização da estátua BETA Mãos que cuidam');
-    const context = preview.getContext('2d');
-    if (!context) throw new Error('Não foi possível criar a pré-visualização da estátua BETA.');
-    drawBetaStatue(context, 120, 171, { scale: 0.3, time: 0 });
-
-    const description = document.createElement('p');
-    description.textContent = 'Estátua comemorativa “Mãos que cuidam”, dedicada aos jogadores que acompanharam o jardim nesta versão. Resgata-a para a colocar e organizar no teu jardim.';
-    section.append(preview, description);
+    const claimDescription = document.createElement('p');
+    claimDescription.textContent = 'Resgata-a para a colocar e organizar no teu jardim.';
+    section.append(claimDescription);
 
     if (record.betaStatueClaimed) {
       const claimed = document.createElement('p');
@@ -363,6 +367,26 @@ export class PlayerProfileUi {
     const title = document.createElement('h5');
     title.textContent = 'Campanhas e recompensas';
     this.campaigns.appendChild(title);
+
+    const upcoming = document.createElement('article');
+    upcoming.className = 'player-profile-upcoming-rewards';
+    upcoming.innerHTML = `
+      <div class="player-profile-upcoming-heading">
+        <span class="player-profile-upcoming-icon" aria-hidden="true">${getIcon('lock')}</span>
+        <div>
+          <h6>Próximas recompensas</h6>
+          <p>Novos prémios serão apresentados aqui quando forem disponíveis.</p>
+        </div>
+        <span class="player-profile-upcoming-status">EM BREVE</span>
+      </div>
+      <div class="player-profile-upcoming-slots" aria-label="Pré-visualização de recompensas futuras">
+        <div class="player-profile-upcoming-slot"><span>${getIcon('basket')}</span><strong>Recompensa</strong></div>
+        <div class="player-profile-upcoming-slot"><span>${getIcon('flower')}</span><strong>Recompensa</strong></div>
+        <div class="player-profile-upcoming-slot"><span>${getIcon('sprout')}</span><strong>Recompensa</strong></div>
+      </div>
+    `;
+    this.campaigns.appendChild(upcoming);
+
     if (campaignStates.length === 0) {
       const empty = document.createElement('p');
       empty.textContent = 'Não existem campanhas assinadas disponíveis.';

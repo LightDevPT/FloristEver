@@ -363,13 +363,11 @@ export class SubsoloUI {
   }
 
   // ==========================================
-  // MODAL 1: CULTIVO (Estufa Subterrânea UV)
+  // MODAL 1: CULTIVO UV
   // ==========================================
   openCultivoModal() {
     this.closeAllSubsoloModals();
-    if (!this.modalCultivo) return;
-    this.renderCultivoModalContent();
-    this.modalCultivo.classList.remove('hidden');
+    this.game.hud?.showToast?.('Cultivo — EM BREVE', 'lock');
   }
 
   renderCultivoModalContent() {
@@ -425,7 +423,7 @@ export class SubsoloUI {
     }
     batchBar.innerHTML = `
       <div class="batch-bar-left">
-        <span class="batch-badge">Estufa: <strong>${data.canteiros.length} Canteiros</strong></span>
+        <span class="batch-badge">Cultivo: <strong>${data.canteiros.length} Canteiros</strong></span>
         ${readyCount > 0 ? `<button type="button" class="btn-success btn-sm btn-bounce btn-batch-action" data-subsolo-action="harvest-all-ready-plots">${ICONS.subsoloHarvest} Colher Todos (${readyCount})</button>` : ''}
       </div>
       <div class="batch-bar-right">
@@ -621,7 +619,7 @@ export class SubsoloUI {
             </div>
             <p class="slot-desc">Estrutura de madeira suspensa pronta para receber colheitas frescas.</p>
             <div class="empty-rack-indicator">
-              <span>${ICONS.subsoloHarvest} Colhe flores na Estufa para secar aqui</span>
+              <span>${ICONS.subsoloHarvest} Cultivo — EM BREVE</span>
             </div>
           </div>
         `;

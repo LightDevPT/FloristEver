@@ -244,7 +244,7 @@ export class SubsoloRenderer {
     ctx.textAlign = 'center';
     ctx.fillText('CULTIVO UV', startX + 75, y - 31);
 
-    // Estrutura de estufa 2D: moldura escura, luz indireta e quatro canteiros.
+    // Estrutura subterrânea 2D: moldura escura, luz indireta e quatro canteiros.
     ctx.fillStyle = '#20252C';
     ctx.fillRect(startX - 14, y - 14, 178, 116);
     ctx.strokeStyle = '#39434D';

@@ -8,7 +8,7 @@ const TOPICS = [
     summary: 'O Subsolo tem uma área própria e quatro postos de trabalho. O jogo fica pausado enquanto este guia está aberto.',
     steps: [
       { icon: 'player', title: 'Move a personagem', text: 'No computador, usa W, A, S, D ou as setas. No telemóvel, arrasta o joystick virtual. A câmara acompanha a personagem pelo túnel.' },
-      { icon: 'check', title: 'Interage com os postos', text: 'Aproxima-te de uma estação e usa E ou Espaço; no telemóvel, toca em “Clique em Agir”. Também podes clicar diretamente na estufa, no estendal, na bancada de preparação ou no posto de logística para abrir o painel correspondente.' },
+      { icon: 'check', title: 'Interage com os postos', text: 'Aproxima-te de uma estação e usa E ou Espaço; no telemóvel, toca em “Clique em Agir”. Também podes clicar diretamente no estendal, na bancada de preparação ou no posto de logística para abrir o painel correspondente.' },
       { icon: 'map', title: 'Regressa à floricultura', text: 'Usa “Subir” para voltar à superfície. Aí podes atender clientes secretos; volta a descer quando quiseres gerir a produção.' }
     ]
   },

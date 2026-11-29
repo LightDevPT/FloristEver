@@ -2,7 +2,7 @@ export const GAME_VERSION = (
   typeof window !== 'undefined'
   && typeof window.floristEverBuildInfo?.version === 'string'
   && window.floristEverBuildInfo.version
-) || '3.0.0';
+) || '3.1.0';
 
 const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 

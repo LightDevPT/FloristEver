@@ -38,10 +38,12 @@ import {
   isLocalFullTestMode
 } from './ui/developer-tools.js';
 import { HudCustomizer } from './ui/hud-customizer.js';
+import { mountSettingsPersonalization } from './ui/settings-personalization.js';
 import {
   ONBOARDING_COMPLETED_KEY,
   TERMS_ACCEPTANCE_KEY,
-  TERMS_VERSION
+  TERMS_VERSION,
+  isTermsAcceptanceValid
 } from './config/terms.js';
 import { getIcon } from './icons.js';
 import { FLOWERS_CONFIG, FLOWER_ORDER } from './config/flowers.js';
@@ -51,16 +53,22 @@ import { SceneManager, SCENE_STATES } from './subsolo/scene-manager.js';
 import { SubsoloRenderer } from './subsolo/subsolo-renderer.js';
 import { SubsoloUI } from './subsolo/subsolo-ui.js';
 import { SecretCustomerManager } from './subsolo/secret-customer-manager.js';
+import {
+  SUBSOLO_CONCESSION_COST,
+  SUBSOLO_ENABLED,
+  SUBSOLO_UNLOCK_LEVEL
+} from './subsolo/subsolo-config.js';
 import { GAME_VERSION } from './config/game-version.js';
 import { ACTIVE_CAMPAIGNS, TRUSTED_CAMPAIGN_KEYS } from './campaign-config.js';
 import { CampaignEngine } from './campaign-engine.js';
 import { ActivePlayTracker, PlayerDataStore } from './player-data-store.js';
+import { GreenhouseScene } from './greenhouse.js';
+import { GREENHOUSE_LOCATION } from './greenhouse-state.js';
 
 const MOBILE_CONTROL_LAYOUTS = new Set(['left', 'right']);
 const MOBILE_CONTROL_SIZES = new Set(['small', 'standard', 'large']);
 const MOBILE_CONTROL_SIZE_SCALE = { small: 0.8, standard: 1, large: 1.2 };
 const GRAPHICS_QUALITIES = new Set(['low', 'normal', 'ultra']);
-const GREENHOUSE_UNDER_CONSTRUCTION = true;
 
 const ROAD_DISTANCE = 20;
 const ROAD_CORNER_RADIUS = 72;
@@ -166,7 +174,6 @@ class Game {
     // Gestão de UI e Modais
     this.hud = new HudManager(state, soundManager);
     this.shopUi = new ShopUi(state, soundManager, this.hud);
-    this.shopUi.onTravelToZone = (zoneId) => this.travelToZone(zoneId);
     this.optionalStoreUi = new OptionalStoreUi(state, soundManager, this.hud);
     this.bouquetUi = new BouquetUi(state, soundManager, this.hud, this.particles);
     this.hud.onOpenFavoriteObjective = (objective) => {
@@ -230,7 +237,6 @@ class Game {
     this.cachedPathsCanvas = null;
     this.cachedPathsKey = null;
     this.cachedPathsBounds = null;
-    this.cachedLongTermProjects = this.state.getLongTermProjects();
     this.cachedTreePlotSource = null;
     this.cachedTreePlotCount = -1;
     this.treesOverlappingPlots = new Set();
@@ -279,7 +285,7 @@ class Game {
       { type: 'bench', x: 130, y: 405 },
       { type: 'bench', x: 205, y: 660 },
       { type: 'sign', x: 210, y: 285, label: 'Jardim' },
-      { type: 'sign', x: 145, y: 285, label: 'Estufa', direction: 'left' },
+      { type: 'sign', x: 145, y: 285, label: 'EM BREVE', direction: 'left' },
       { type: 'compost', x: 300, y: 300, label: 'Compostor' },
       { type: 'birdbath', x: 145, y: 735 },
       { type: 'stones', x: 70, y: 850, count: 5, spacing: 22 },
@@ -310,7 +316,7 @@ class Game {
     // Tempo e ciclo dia/noite muito suave
     this.gameTime = 0;
     this.challengeRefreshTimer = 0;
-    this.projectRefreshTimer = 0;
+    this.mapBoundsRefreshTimer = 0;
     this.indicatorRefreshTimer = 0;
     this.subsoloUpdateTimer = 0;
     this.lastMinimapDrawAt = 0;
@@ -387,6 +393,7 @@ class Game {
 
     // Subsolo (v2.0.0)
     this.sceneManager = new SceneManager(this);
+    this.greenhouse = new GreenhouseScene(this, state, soundManager);
     this.subsoloRenderer = new SubsoloRenderer(this, state.subsoloManager);
     this.subsoloUI = new SubsoloUI(this, state.subsoloManager);
     window.__floristSubsoloUI = this.subsoloUI;
@@ -582,6 +589,20 @@ class Game {
       if (e.target.matches('input, textarea, select, [contenteditable="true"]')) return;
       if (this.compostModal && !this.compostModal.classList.contains('hidden')) return;
       if (this.bouquetUi.modalBook && !this.bouquetUi.modalBook.classList.contains('hidden')) return;
+      if (this.greenhouse?.isBlockingWorldInput()) {
+        if (!this.greenhouse.isInside()) return;
+        if (
+          ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
+            .includes(e.code)
+        ) {
+          this.activeKeys.add(e.code);
+          e.preventDefault();
+        } else if (e.code === 'KeyE' || e.code === 'Space') {
+          e.preventDefault();
+          this.handleActionInteraction();
+        }
+        return;
+      }
       this.activeKeys.add(e.code);
 
       if (e.code === 'KeyE' || e.code === 'Space') {
@@ -627,7 +648,7 @@ class Game {
         betaPreviewContext,
         betaPreviewCanvas.width / 2,
         betaPreviewCanvas.height - 8,
-        { scale: 0.3, time: 0 }
+        { scale: 0.36, time: 0 }
       );
     }
     this.betaDecorationPlaceButton?.addEventListener('click', () => {
@@ -677,6 +698,24 @@ class Game {
       const screenX = e.clientX - rect.left;
       const screenY = e.clientY - rect.top;
 
+      if (this.greenhouse?.isBlockingWorldInput()) {
+        this.greenhouse.handlePointer(screenX, screenY);
+        return;
+      }
+
+      const worldPos = this.screenToWorld(screenX, screenY);
+      if (
+        this.sceneManager?.isSurfaceActive()
+        &&
+        worldPos.x >= GREENHOUSE_LOCATION.x - 34
+        && worldPos.x <= GREENHOUSE_LOCATION.x + 34
+        && worldPos.y >= GREENHOUSE_LOCATION.y + 36
+        && worldPos.y <= GREENHOUSE_LOCATION.y + 102
+      ) {
+        this.greenhouse.enter();
+        return;
+      }
+
       // ── Interações Exclusivas no Subsolo ──
       // Se estiver no Subsolo, bloqueia todos os controlos e cliques de superfície
       if (this.sceneManager?.isSubsoloActive()) {
@@ -721,9 +760,6 @@ class Game {
         }
         return; // Nunca processa cliques de terreno de superfície quando no subsolo
       }
-
-      // Converte coordenadas de ecrã para o mundo
-      const worldPos = this.screenToWorld(screenX, screenY);
 
       if (this.decorationMode) {
         if (this.betaStatuePlacementPending) {
@@ -784,15 +820,16 @@ class Game {
       }
 
       // ── Interações na Superfície com o Subsolo ──
-      if (this.sceneManager?.isSurfaceActive() && state.subsoloManager?.canAccessGrate()) {
-        // Clicar na grelha → descida / concessão
+      if (this.sceneManager?.isSurfaceActive()) {
         const gratePos = this.sceneManager?.gratePosition;
         if (gratePos && distance(worldPos.x, worldPos.y, gratePos.x, gratePos.y) <= gratePos.radius + 10) {
           this.handleGrateInteraction();
           return;
         }
-        // Clicar no cliente secreto
-        if (this.secretCustomerManager?.checkPlayerInteraction(worldPos.x, worldPos.y)) {
+        if (
+          state.subsoloManager?.canAccessGrate()
+          && this.secretCustomerManager?.checkPlayerInteraction(worldPos.x, worldPos.y)
+        ) {
           return;
         }
       }
@@ -848,29 +885,20 @@ class Game {
     const minimap = document.getElementById('minimap-canvas');
     const setMapOpen = (isOpen) => {
       if (!mapPanel || !mapToggle) return;
-      if (isOpen && this.sceneManager?.isSubsoloActive()) return;
+      if (isOpen && (this.sceneManager?.isSubsoloActive() || this.greenhouse?.isBlockingWorldInput())) return;
       mapPanel.classList.toggle('hidden', !isOpen);
       document.body.classList.toggle('map-open', isOpen);
       mapToggle.setAttribute('aria-expanded', String(isOpen));
       mapToggle.setAttribute('aria-label', isOpen ? 'Fechar mapa' : 'Abrir mapa');
       if (isOpen) {
         this.drawMinimap(true);
-        this.renderMapZoneDestinations();
       }
     };
 
     mapToggle?.addEventListener('click', () => setMapOpen(mapPanel?.classList.contains('hidden') === true));
     mapClose?.addEventListener('click', () => setMapOpen(false));
-    state.subscribe((event) => {
-      if (
-        !mapPanel?.classList.contains('hidden')
-        && ['level_up', 'flower_harvested', 'customer_served', 'order_cycle_completed', 'bouquet_crafted', 'state_loaded'].includes(event)
-      ) {
-        this.renderMapZoneDestinations();
-      }
-    });
     minimap?.addEventListener('pointerdown', (e) => {
-      if (this.sceneManager?.isSubsoloActive()) return;
+      if (this.sceneManager?.isSubsoloActive() || this.greenhouse?.isBlockingWorldInput()) return;
       const rect = minimap.getBoundingClientRect();
       const xRatio = clamp((e.clientX - rect.left - 7) / (rect.width - 14), 0, 1);
       const yRatio = clamp((e.clientY - rect.top - 7) / (rect.height - 14), 0, 1);
@@ -963,6 +991,11 @@ class Game {
   }
 
   handleActionInteraction() {
+    if (this.greenhouse?.isBlockingWorldInput()) {
+      this.greenhouse.handleAction();
+      return;
+    }
+
     // ── Se o Subsolo estiver ativo, bloqueia controlos do solo e interage com estações subterrâneas ──
     if (this.sceneManager?.isSubsoloActive()) {
       this.handleSubsoloActionInteraction();
@@ -976,16 +1009,13 @@ class Game {
       return;
     }
 
-    const nearbyFinding = this.getNearbyZoneFinding();
-    if (nearbyFinding) {
-      if (this.state.discoverZoneFinding(nearbyFinding.zoneId, nearbyFinding.finding.id)) {
-        this.hud.showToast(
-          `Descoberta: ${nearbyFinding.finding.name}. ${nearbyFinding.progressText}`,
-          'book'
-        );
-      } else {
-        this.hud.showToast('Não foi possível guardar esta descoberta. Tenta novamente.', 'error');
-      }
+    if (distance(
+      this.player.x,
+      this.player.y,
+      GREENHOUSE_LOCATION.x,
+      GREENHOUSE_LOCATION.y + 128
+    ) < 76) {
+      this.greenhouse.enter();
       return;
     }
 
@@ -1048,11 +1078,26 @@ class Game {
    * Interação com a grelha do esgoto: paga concessão (1ª vez) ou desce ao Subsolo.
    */
   handleGrateInteraction() {
-    if (!state.subsoloManager?.canAccessGrate()) return;
+    const manager = state.subsoloManager;
+    if (!SUBSOLO_ENABLED || !manager) return;
+    if (state.level < SUBSOLO_UNLOCK_LEVEL) {
+      this.hud.showToast(`A entrada para o Subsolo fica disponível no nível ${SUBSOLO_UNLOCK_LEVEL}.`, 'lock');
+      return;
+    }
+    if (!manager.canAccessGrate()) {
+      const discreet = state.subsolo?.conteudoSecreto?.modoDiscreto;
+      this.hud.showToast(
+        discreet
+          ? 'Desativa o modo discreto nas Definições para usar a entrada do Subsolo.'
+          : 'Ativa o conteúdo opcional do Subsolo nas Definições para usar esta entrada.',
+        'lock'
+      );
+      return;
+    }
 
     if (!state.subsolo?.concessaoPaga) {
       // Ainda não pagou a concessão
-      const cost = 240000;
+      const cost = SUBSOLO_CONCESSION_COST;
       if (state.coins < cost) {
         this.hud.showToast(
           `Precisas de ${cost.toLocaleString()} moedas para abrir a concessão do túnel.`,
@@ -1077,12 +1122,6 @@ class Game {
     if (!this.sceneManager?.startDescer() && !this.cinematicManager?.isPlaying) {
       this.hud.showToast('Não é possível descer agora.', 'info');
     }
-  }
-
-  travelToZone(zoneId) {
-    if (zoneId !== 'greenhouse') return false;
-    this.hud.showToast('A estufa está em construção. Em breve disponível!', 'lock');
-    return false;
   }
 
   getNearbyBench() {
@@ -1150,25 +1189,6 @@ class Game {
       'flower',
       'achievement'
     );
-  }
-
-  getNearbyZoneFinding() {
-    for (const zone of this.state.getZoneActivities()) {
-      if (zone.id !== 'greenhouse') continue;
-      if (GREENHOUSE_UNDER_CONSTRUCTION) continue;
-      const project = this.state.getLongTermProjects().find((entry) => entry.zone.id === zone.id);
-      if (!project?.unlocked) continue;
-      const finding = zone.findings.find((entry) => !entry.found
-        && distance(this.player.x, this.player.y, entry.x, entry.y) < 58);
-      if (finding) {
-        return {
-          zoneId: zone.id,
-          finding,
-          progressText: `${zone.findings.filter((entry) => entry.found).length + 1}/${zone.findings.length} recordações nesta zona.`
-        };
-      }
-    }
-    return null;
   }
 
   getNearbyCompost() {
@@ -1316,6 +1336,16 @@ class Game {
   }
 
   setupSettingsModal() {
+    mountSettingsPersonalization(document.getElementById('settings-personalization-content'), {
+      initialPersonalization: state.settings.personalization,
+      isUnlocked: (item) => !item.lock || (
+        item.lock.hint?.includes('nível 5') ? state.level >= 5 : true
+      ),
+      onSave: (personalization) => {
+        state.settings.personalization = personalization;
+        state.save();
+      }
+    });
     const modalSettings = document.getElementById('modal-settings');
     const openBtn = document.getElementById('btn-open-settings');
     const musicSlider = document.getElementById('music-volume');
@@ -1339,6 +1369,28 @@ class Game {
     const settingsTabs = [...document.querySelectorAll('[data-settings-tab]')];
     const settingsPanels = [...document.querySelectorAll('[data-settings-panel]')];
     const settingsTabList = document.querySelector('.settings-tabs');
+
+    document.addEventListener('click', async (event) => {
+      const termsButton = event.target.closest?.('[data-account-view-terms]');
+      if (!termsButton) return;
+      const termsModal = document.getElementById('modal-terms');
+      const termsDocument = document.getElementById('terms-document');
+      if (!termsModal || !termsDocument) return;
+      soundManager.playClick();
+      termsModal.classList.remove('hidden');
+      termsDocument.focus();
+      if (termsDocument.dataset.loaded === 'true') return;
+      termsDocument.textContent = 'A carregar os Termos e Condições...';
+      try {
+        const response = await fetch('./FloristEver_Termos_e_Condicoes.md', { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`Pedido dos Termos falhou (${response.status}).`);
+        renderTermsDocument(await response.text(), termsDocument);
+        termsDocument.dataset.loaded = 'true';
+      } catch (error) {
+        console.error('Não foi possível carregar os Termos e Condições:', error);
+        termsDocument.textContent = 'Não foi possível carregar os Termos e Condições.';
+      }
+    });
 
     const activateSettingsTab = (tabId, focusTab = false) => {
       const selectedTab = settingsTabs.find((tab) => tab.dataset.settingsTab === tabId)
@@ -1897,8 +1949,7 @@ class Game {
   setupStartMenu() {
     const startOverlay = document.getElementById('start-overlay');
     const loadingScreen = document.getElementById('loading-screen');
-    const loadingLogo = document.getElementById('loading-brand-logo');
-    const loadingLogoFallback = document.getElementById('loading-brand-fallback');
+    const loadingFrame = document.getElementById('floristever-loading-frame');
     const storeNameInput = document.getElementById('onboarding-store-name');
     const termsCheckbox = document.getElementById('onboarding-terms-accepted');
     const status = document.getElementById('onboarding-status');
@@ -1909,21 +1960,45 @@ class Game {
     const accountBackButton = document.getElementById('btn-onboarding-account-back');
     const termsModal = document.getElementById('modal-terms');
     const termsDocument = document.getElementById('terms-document');
+    const termsUpdateModal = document.getElementById('modal-terms-update');
+    const termsUpdateStatus = document.getElementById('terms-update-status');
+    const termsUpdateAccept = document.getElementById('btn-terms-update-accept');
+    const termsUpdateRefuse = document.getElementById('btn-terms-update-refuse');
+    const termsUpdateView = document.getElementById('btn-terms-update-view');
 
-    if (loadingLogo && loadingLogoFallback) {
-      const showLogoFallback = () => {
-        loadingLogo.classList.add('hidden');
-        loadingLogoFallback.classList.remove('hidden');
-      };
-      loadingLogo.addEventListener('error', showLogoFallback, { once: true });
-      if (loadingLogo.complete && loadingLogo.naturalWidth === 0) showLogoFallback();
-    }
-
-    if (loadingScreen) {
-      window.setTimeout(() => {
+    const configureLoadingFrame = () => {
+      if (!loadingScreen || !loadingFrame?.contentWindow) return;
+      const loader = loadingFrame.contentWindow.FloristLoader;
+      if (!loader) return;
+      loader.setStatus('A preparar os canteiros…');
+      loader.setProgress(8);
+      loader.onPlay(() => {
         loadingScreen.classList.add('hidden');
         loadingScreen.setAttribute('aria-busy', 'false');
-      }, 500);
+        window.dispatchEvent(new CustomEvent('floristever:loading-play'));
+      });
+
+      const criticalAssets = [
+        '/style.css',
+        '/settings-personalization.css',
+        '/js/main.js',
+        '/js/state.js',
+        '/js/assets.js',
+        '/js/entities/player.js',
+        '/js/config/flowers.js',
+        '/manifest.json'
+      ];
+      loader.track(criticalAssets).then(() => {
+        loader.setStatus('Tudo florido! Já podes jogar.');
+        loader.complete();
+      }).catch(() => {
+        loader.setStatus('Carregamento concluído. Já podes jogar.');
+        loader.complete();
+      });
+    };
+    if (loadingFrame) {
+      loadingFrame.addEventListener('load', configureLoadingFrame, { once: true });
+      if (loadingFrame.contentDocument?.readyState === 'complete') configureLoadingFrame();
     }
 
     if (startOverlay) {
@@ -1948,12 +2023,95 @@ class Game {
       const hasAcceptedCurrentTerms = () => {
         try {
           const acceptance = JSON.parse(localStorage.getItem(TERMS_ACCEPTANCE_KEY) || 'null');
-          return acceptance?.version === TERMS_VERSION;
+          return isTermsAcceptanceValid(acceptance);
         } catch (error) {
           console.warn('Não foi possível validar a aceitação dos Termos guardada:', error);
           return false;
         }
       };
+      const persistTermsDecision = (decision) => {
+        const now = new Date().toISOString();
+        const data = decision === 'accepted'
+          ? { version: TERMS_VERSION, accepted: true, acceptedAt: now, refusedAt: null }
+          : { version: TERMS_VERSION, accepted: false, acceptedAt: null, refusedAt: now };
+        state.termsAcceptance = data;
+        try {
+          localStorage.setItem(TERMS_ACCEPTANCE_KEY, JSON.stringify(
+            decision === 'accepted'
+              ? { version: TERMS_VERSION, accepted: true, acceptedAt: now }
+              : { version: TERMS_VERSION, accepted: false, refusedAt: now }
+          ));
+          state.save();
+        } catch (error) {
+          console.error('Não foi possível guardar a decisão sobre os Termos:', error);
+          if (termsUpdateStatus) {
+            termsUpdateStatus.textContent = 'Não foi possível guardar a decisão neste dispositivo.';
+          }
+          return false;
+        }
+        return true;
+      };
+      const showTermsUpdate = () => {
+        if (!termsUpdateModal) return;
+        termsUpdateModal.classList.remove('hidden');
+        document.body.classList.add('terms-update-blocked');
+      };
+      const hideTermsUpdate = () => {
+        termsUpdateModal?.classList.add('hidden');
+        document.body.classList.remove('terms-update-blocked');
+      };
+      termsUpdateView?.addEventListener('click', () => {
+        if (!termsModal || !termsDocument) return;
+        termsModal.classList.remove('hidden');
+        termsDocument.focus();
+        if (termsDocument.dataset.loaded === 'true') return;
+        termsDocument.textContent = 'A carregar os Termos e Condições...';
+        fetch('./FloristEver_Termos_e_Condicoes.md', { cache: 'no-cache' })
+          .then((response) => {
+            if (!response.ok) throw new Error(`Pedido dos Termos falhou (${response.status}).`);
+            return response.text();
+          })
+          .then((markdown) => {
+            renderTermsDocument(markdown, termsDocument);
+            termsDocument.dataset.loaded = 'true';
+          })
+          .catch((error) => {
+            console.error('Não foi possível carregar os Termos e Condições:', error);
+            termsDocument.textContent = 'Não foi possível carregar os Termos e Condições.';
+          });
+      });
+      termsUpdateAccept?.addEventListener('click', () => {
+        if (!persistTermsDecision('accepted')) return;
+        hideTermsUpdate();
+        if (termsUpdateStatus) termsUpdateStatus.textContent = '';
+        startOverlay?.classList.add('hidden');
+        this.startInitialExperience();
+      });
+      termsUpdateRefuse?.addEventListener('click', () => {
+        persistTermsDecision('refused');
+        if (termsUpdateStatus) {
+          termsUpdateStatus.textContent = 'Termos recusados. Não podes jogar enquanto não os aceitares.';
+        }
+      });
+      window.addEventListener('floristever:loading-play', () => {
+        if (this.hasLoadedProgress && !hasAcceptedCurrentTerms()) {
+          showTermsUpdate();
+          return;
+        }
+        if (isSkipOnboarding) {
+          startOverlay?.classList.add('hidden');
+          this.startInitialExperience();
+          return;
+        }
+        if (hasAcceptedCurrentTerms()) {
+          const onboardingCompleted = localStorage.getItem(ONBOARDING_COMPLETED_KEY) === 'true';
+          if (onboardingCompleted || this.hasLoadedProgress) {
+            if (!onboardingCompleted) localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
+            startOverlay?.classList.add('hidden');
+            this.startInitialExperience();
+          }
+        }
+      }, { once: true });
       const showStatus = (message, type = 'error') => {
         if (!status) return;
         status.textContent = message;
@@ -1983,8 +2141,16 @@ class Game {
         try {
           localStorage.setItem(TERMS_ACCEPTANCE_KEY, JSON.stringify({
             version: TERMS_VERSION,
+            accepted: true,
             acceptedAt: new Date().toISOString()
           }));
+          state.termsAcceptance = {
+            version: TERMS_VERSION,
+            accepted: true,
+            acceptedAt: new Date().toISOString(),
+            refusedAt: null
+          };
+          state.save();
         } catch (error) {
           console.error('Não foi possível guardar a aceitação dos Termos:', error);
           showStatus('Não foi possível registar a aceitação dos Termos neste dispositivo. Verifica o armazenamento e tenta novamente.');
@@ -2014,24 +2180,11 @@ class Game {
         try {
           localStorage.setItem(TERMS_ACCEPTANCE_KEY, JSON.stringify({
             version: TERMS_VERSION,
+            accepted: true,
             acceptedAt: new Date().toISOString()
           }));
           localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
         } catch (_) {}
-        startGame();
-      } else if (hasAcceptedCurrentTerms()) {
-        try {
-          const onboardingCompleted = localStorage.getItem(ONBOARDING_COMPLETED_KEY) === 'true';
-          if (onboardingCompleted || this.hasLoadedProgress) {
-            if (!onboardingCompleted) {
-              localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
-            }
-            startOverlay.classList.add('hidden');
-            this.startInitialExperience();
-          }
-        } catch (error) {
-          console.error('Não foi possível restaurar a conclusão da integração:', error);
-        }
       }
 
       guestButton?.addEventListener('click', () => {
@@ -2285,11 +2438,15 @@ class Game {
 
     const monitorPerformance = this.developerTools?.isPerformanceHudEnabled();
     const frameWorkStart = monitorPerformance ? performance.now() : 0;
-    const canSimulate =
-      !this.cinematicManager?.isPlaying
-      && !this.gameTutorial?.isOpen()
-      && !this.subsoloUI?.tutorial?.isOpen()
-      && !this.hudCustomizer?.draft;
+    const greenhouseActive = this.greenhouse?.isBlockingWorldInput() === true;
+    const canSimulate = !this.cinematicManager?.isPlaying && (
+      greenhouseActive
+      || (
+        !this.gameTutorial?.isOpen()
+        && !this.subsoloUI?.tutorial?.isOpen()
+        && !this.hudCustomizer?.draft
+      )
+    );
     if (canSimulate) {
       const fixedStep = 1 / 60;
       this.simulationAccumulator = Math.min(this.simulationAccumulator + dt, 0.1);
@@ -2318,6 +2475,13 @@ class Game {
   }
 
   update(dt) {
+    if (this.greenhouse?.isBlockingWorldInput()) {
+      this.greenhouse.update(dt);
+      return;
+    }
+
+    this.greenhouse?.updateBackground(dt);
+
     if (!Number.isFinite(this.player.x) || !Number.isFinite(this.player.y)) {
       this.ensurePlayerVisible();
     }
@@ -2370,7 +2534,7 @@ class Game {
       let promptLabel = '';
       if (px <= 165) promptLabel = 'Subir para a Floricultura';
       else if (px <= 350) promptLabel = 'Rodar Dínamo (+15% Energia)';
-      else if (px <= 610) promptLabel = 'Abrir Estufa de Cultivo';
+      else if (px <= 610) promptLabel = 'Cultivo — EM BREVE';
       else if (px <= 780) promptLabel = 'Abrir Estendais de Secagem';
       else if (px <= 925) promptLabel = 'Abrir Bancada de Preparação';
       else promptLabel = 'Abrir Logística e Cofre';
@@ -2388,13 +2552,10 @@ class Game {
     }
     state.processPayroll();
     const fieldBounds = this.fieldManager.getMapAreaBounds();
-    this.projectRefreshTimer += dt;
-    if (this.projectRefreshTimer >= 0.5) {
-      this.projectRefreshTimer %= 0.5;
-      this.cachedLongTermProjects = this.state.getLongTermProjects();
-      const greenhouse = this.cachedLongTermProjects
-        .find((project) => project.zone.id === 'greenhouse')?.zone;
-      this.mapBounds.minX = greenhouse ? Math.min(40, greenhouse.x - 340) : 40;
+    this.mapBoundsRefreshTimer += dt;
+    if (this.mapBoundsRefreshTimer >= 0.5) {
+      this.mapBoundsRefreshTimer %= 0.5;
+      this.mapBounds.minX = Math.min(40, GREENHOUSE_LOCATION.x - 340);
       this.mapBounds.maxX = Math.max(2800, fieldBounds.right + 80);
       this.mapBounds.maxY = Math.max(1200, fieldBounds.bottom + 80);
     }
@@ -2547,6 +2708,11 @@ class Game {
 
     this.ctx.clearRect(0, 0, viewW, viewH);
 
+    if (this.greenhouse?.shouldRenderInterior()) {
+      this.greenhouse.render(this.ctx, viewW, viewH);
+      return;
+    }
+
     // ── SUBSOLO: renderiza o mundo subterrâneo em vez da superfície ──
     if (this.sceneManager?.isSubsoloActive()) {
       this.ctx.fillStyle = '#171B20';
@@ -2599,13 +2765,10 @@ class Game {
     const visibleDecorations = this.getVisibleMapDecorations();
     this.renderMapDecor(visibleDecorations);
     this.renderExpansionZones();
-    this.renderZoneFindings();
     themeManager.drawLayer(this.ctx, 'drawGardenDecor', visibleDecorations);
 
-    // 2b. Grelha do esgoto (entrada Subsolo) — apenas quando acessível
-    if (state.subsoloManager?.canAccessGrate()) {
-      this.sceneManager?.drawGrateOnSurface(this.ctx, this.visibleWorldBounds);
-    }
+    // 2b. Grelha do esgoto: visível desde o início; acesso continua bloqueado por nível.
+    this.sceneManager?.drawGrateOnSurface(this.ctx, this.visibleWorldBounds);
 
     // 3. Edifício da Loja e Balcão
     const shopBounds = this.getShopBuildingBounds();
@@ -2727,7 +2890,7 @@ class Game {
 
     // 10. Jogador por cima dos elementos do terreno e da ambientação
     const cap = state.getBasketCapacity();
-    this.player.draw(this.ctx, state.basket.length, cap);
+    this.player.draw(this.ctx, state.basket.length, cap, state.settings.personalization);
 
     this.ctx.restore();
 
@@ -2746,6 +2909,7 @@ class Game {
     this.sceneManager?.drawTransitionOverlay(this.ctx, viewW, viewH);
 
     this.drawMinimap();
+    this.greenhouse?.drawTransition(this.ctx, viewW, viewH);
   }
 
   renderTreeShadow(x, y) {
@@ -2868,8 +3032,7 @@ class Game {
     mapPath.lineTo(mapX(roadLeftX), mapY(roadBottomY));
     mapPath.lineTo(mapX(roadRightX), mapY(roadBottomY));
     mapPath.lineTo(mapX(roadRightX), mapY(roadTopY));
-    const greenhouse = this.cachedLongTermProjects
-      .find((project) => project.zone.id === 'greenhouse')?.zone;
+    const greenhouse = GREENHOUSE_LOCATION;
     if (greenhouse) {
       mapPath.moveTo(mapX(roadLeftX), mapY(218));
       mapPath.bezierCurveTo(
@@ -2957,17 +3120,13 @@ class Game {
       ctx.strokeRect(mapX(position.x), mapY(position.y), mapWidth(this.fieldManager.plotWidth), mapHeight(this.fieldManager.plotHeight));
     }
 
-    for (const project of this.cachedLongTermProjects) {
-      if (project.zone.id !== 'greenhouse') continue;
-      const zone = project.zone;
-      ctx.fillStyle = GREENHOUSE_UNDER_CONSTRUCTION ? '#9A8C74' : (project.unlocked ? '#5FA36B' : '#9A8C74');
-      ctx.beginPath();
-      ctx.arc(mapX(zone.x), mapY(zone.y), 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#FFFDF8';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
+    ctx.fillStyle = '#5FA36B';
+    ctx.beginPath();
+    ctx.arc(mapX(GREENHOUSE_LOCATION.x), mapY(GREENHOUSE_LOCATION.y), 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFDF8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
     const viewW = document.documentElement.clientWidth || window.innerWidth;
     const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -2989,41 +3148,6 @@ class Game {
     ctx.strokeStyle = '#FFFDF8';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-  }
-
-  renderMapZoneDestinations() {
-    const container = document.getElementById('map-zone-destinations');
-    if (!container) return;
-    container.replaceChildren();
-
-    for (const project of this.cachedLongTermProjects) {
-      if (project.zone.id !== 'greenhouse') continue;
-      const destination = document.createElement('div');
-      const available = project.unlocked && !GREENHOUSE_UNDER_CONSTRUCTION;
-      destination.className = `map-zone-destination${available ? ' is-unlocked' : ''}`;
-      const title = document.createElement('strong');
-      title.textContent = project.zone.name;
-      const status = document.createElement('span');
-      status.textContent = GREENHOUSE_UNDER_CONSTRUCTION
-        ? 'Em Breve disponível'
-        : project.unlocked
-        ? 'Zona pronta para explorar'
-        : `Projeto: ${project.progress.filter((item) => item.current >= item.target).length}/${project.progress.length} metas`;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn-secondary';
-      button.textContent = GREENHOUSE_UNDER_CONSTRUCTION ? 'Em breve' : (project.unlocked ? 'Viajar' : 'Bloqueada');
-      button.disabled = !available;
-      button.addEventListener('click', () => {
-        if (this.travelToZone(project.zone.id)) {
-          document.getElementById('map-panel')?.classList.add('hidden');
-          document.body.classList.remove('map-open');
-          document.getElementById('btn-toggle-map')?.setAttribute('aria-expanded', 'false');
-        }
-      });
-      destination.append(title, status, button);
-      container.appendChild(destination);
-    }
   }
 
   renderTerrain() {
@@ -3156,8 +3280,7 @@ class Game {
     const palette = themeManager.palette;
     const reduced = themeManager.effectsReduced;
     const layout = this.getRoadLayout();
-    const greenhouse = this.cachedLongTermProjects
-      .find((project) => project.zone.id === 'greenhouse')?.zone;
+    const greenhouse = GREENHOUSE_LOCATION;
 
     // ── Segmentos do jardim (atualiza lista se mudaram as parcelas) ──
     if (this.cachedPathPlots !== this.state.plots || this.cachedPathPlotCount !== this.state.plots.length) {
@@ -3320,9 +3443,8 @@ class Game {
   }
 
   renderGreenhouseVegetation() {
-    const greenhouse = this.cachedLongTermProjects
-      .find((project) => project.zone.id === 'greenhouse')?.zone;
-    if (!greenhouse || !this.visibleWorldBounds) return;
+    const greenhouse = GREENHOUSE_LOCATION;
+    if (!this.visibleWorldBounds) return;
     const { x, y } = greenhouse;
     const palette = themeManager.palette;
     const leafColor = palette.leafGreen || '#5FA36B';
@@ -3553,18 +3675,15 @@ class Game {
       height: Math.max(0, this.counter.y - shop.y + 4)
     });
 
-    const greenhouse = this.cachedLongTermProjects
-      .find((project) => project.zone.id === 'greenhouse')?.zone;
-    if (greenhouse) {
-      obstacles.push(
-        { type: 'rect', x: greenhouse.x - 178, y: greenhouse.y - 91, width: 356, height: 22 },
-        { type: 'rect', x: greenhouse.x - 178, y: greenhouse.y - 69, width: 22, height: 168 },
-        { type: 'rect', x: greenhouse.x + 156, y: greenhouse.y - 69, width: 22, height: 168 },
-        { type: 'rect', x: greenhouse.x - 178, y: greenhouse.y + 77, width: 126, height: 22 },
-        { type: 'rect', x: greenhouse.x + 52, y: greenhouse.y + 77, width: 126, height: 22 },
-        { type: 'rect', x: greenhouse.x - 52, y: greenhouse.y + 28, width: 104, height: 74 }
-      );
-    }
+    const greenhouse = GREENHOUSE_LOCATION;
+    obstacles.push(
+      { type: 'rect', x: greenhouse.x - 178, y: greenhouse.y - 91, width: 356, height: 22 },
+      { type: 'rect', x: greenhouse.x - 178, y: greenhouse.y - 69, width: 22, height: 168 },
+      { type: 'rect', x: greenhouse.x + 156, y: greenhouse.y - 69, width: 22, height: 168 },
+      { type: 'rect', x: greenhouse.x - 178, y: greenhouse.y + 77, width: 126, height: 22 },
+      { type: 'rect', x: greenhouse.x + 52, y: greenhouse.y + 77, width: 126, height: 22 },
+      { type: 'rect', x: greenhouse.x - 52, y: greenhouse.y + 28, width: 104, height: 74 }
+    );
 
     for (const tree of this.trees) {
       obstacles.push({ type: 'circle', x: tree.x, y: tree.y + 4, radius: 28 });
@@ -4026,11 +4145,9 @@ class Game {
 
   renderExpansionZones() {
     const ctx = this.ctx;
-    const zones = this.cachedLongTermProjects;
-    const greenhouse = zones.find((project) => project.zone.id === 'greenhouse');
-
-    if (greenhouse) {
-      const { x, y } = greenhouse.zone;
+    const greenhouse = GREENHOUSE_LOCATION;
+    {
+      const { x, y } = greenhouse;
       const palette = themeManager.palette;
       const frameColor = palette.deepGreen || '#2F5D4A';
       const woodColor = palette.wood || '#C99A6B';
@@ -4049,9 +4166,9 @@ class Game {
       ctx.stroke();
 
       const glass = ctx.createLinearGradient(x - 170, y - 92, x + 170, y + 105);
-      glass.addColorStop(0, GREENHOUSE_UNDER_CONSTRUCTION ? '#AEB8B1' : (greenhouse.unlocked ? (palette.softBlue || '#BFE3F2') : '#AAA99C'));
-      glass.addColorStop(0.52, GREENHOUSE_UNDER_CONSTRUCTION ? '#D4D4C9' : (greenhouse.unlocked ? (palette.cream || '#FFF6E5') : '#D5D0C1'));
-      glass.addColorStop(1, GREENHOUSE_UNDER_CONSTRUCTION ? '#929D94' : (greenhouse.unlocked ? (palette.leafGreen || '#5FA36B') : '#AAA99C'));
+      glass.addColorStop(0, '#AEB8B1');
+      glass.addColorStop(0.52, '#D4D4C9');
+      glass.addColorStop(1, '#929D94');
       ctx.fillStyle = glass;
       ctx.strokeStyle = frameColor;
       ctx.lineWidth = 6;
@@ -4098,7 +4215,7 @@ class Game {
       ctx.strokeStyle = frameColor;
       ctx.lineWidth = 4;
       ctx.stroke();
-      ctx.fillStyle = GREENHOUSE_UNDER_CONSTRUCTION ? '#8C958E' : (greenhouse.unlocked ? (palette.leafGreen || '#5FA36B') : '#898777');
+      ctx.fillStyle = '#8C958E';
       ctx.beginPath();
       ctx.roundRect(x - 34, y + 36, 68, 64, 7);
       ctx.fill();
@@ -4134,31 +4251,6 @@ class Game {
         if (flower) assetManager.drawFlower(ctx, x + offset, y + 39, flower, 0.8, x + offset);
       }
 
-      if (GREENHOUSE_UNDER_CONSTRUCTION) {
-        ctx.save();
-        ctx.strokeStyle = '#9B6744';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(x - 40, y + 36);
-        ctx.lineTo(x + 40, y + 94);
-        ctx.moveTo(x + 40, y + 36);
-        ctx.lineTo(x - 40, y + 94);
-        ctx.stroke();
-        ctx.fillStyle = '#F4D88E';
-        ctx.strokeStyle = '#76533B';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.roundRect(x - 100, y + 39, 200, 42, 7);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#594333';
-        ctx.font = '800 13px "Quicksand", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Em Breve disponível', x, y + 60, 188);
-        ctx.restore();
-      }
-
       for (let i = 0; i < 3; i++) {
         ctx.fillStyle = palette.cream || '#FFF6E5';
         ctx.strokeStyle = frameColor;
@@ -4173,62 +4265,10 @@ class Game {
       ctx.font = '800 19px "Quicksand", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(greenhouse.zone.name, x, y - 128);
-      if (GREENHOUSE_UNDER_CONSTRUCTION) {
-        ctx.fillStyle = 'rgba(47, 54, 44, 0.68)';
-        ctx.beginPath();
-        ctx.roundRect(x - 72, y - 18, 144, 46, 10);
-        ctx.fill();
-        ctx.fillStyle = '#FFFDF8';
-        ctx.font = '700 13px "Quicksand", sans-serif';
-        ctx.fillText('Em construção', x, y + 5);
-      } else if (!greenhouse.unlocked) {
-        ctx.fillStyle = 'rgba(47, 54, 44, 0.58)';
-        ctx.beginPath();
-        ctx.roundRect(x - 64, y - 18, 128, 46, 10);
-        ctx.fill();
-        ctx.fillStyle = '#FFFDF8';
-        ctx.font = '700 13px "Quicksand", sans-serif';
-        ctx.fillText('Em restauração', x, y + 5);
-      }
+      ctx.fillText(greenhouse.name, x, y - 128);
       ctx.restore();
     }
 
-  }
-
-  renderZoneFindings() {
-    if (GREENHOUSE_UNDER_CONSTRUCTION) return;
-    const ctx = this.ctx;
-    for (const zone of this.state.getZoneActivities()) {
-      if (zone.id !== 'greenhouse') continue;
-      if (GREENHOUSE_UNDER_CONSTRUCTION) continue;
-      const project = this.cachedLongTermProjects.find((entry) => entry.zone.id === zone.id);
-      if (!project?.unlocked) continue;
-      for (const finding of zone.findings) {
-        ctx.save();
-        ctx.globalAlpha = finding.found ? 0.45 : 1;
-        ctx.fillStyle = zone.id === 'greenhouse'
-          ? 'rgba(226, 250, 223, 0.85)'
-          : 'rgba(231, 232, 255, 0.88)';
-        ctx.strokeStyle = zone.id === 'greenhouse' ? '#5B9B6B' : '#8F9BD1';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(finding.x, finding.y, 23, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = zone.id === 'greenhouse' ? '#39764D' : '#58689F';
-        ctx.font = '800 18px "Quicksand", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(finding.found ? '✓' : '✦', finding.x, finding.y);
-        if (!finding.found) {
-          ctx.fillStyle = zone.id === 'greenhouse' ? '#2F5D4A' : '#3E496F';
-          ctx.font = '700 10px "Quicksand", sans-serif';
-          ctx.fillText('E / Ação', finding.x, finding.y + 34);
-        }
-        ctx.restore();
-      }
-    }
   }
 
   renderDayNightOverlay(w, h, lighting) {

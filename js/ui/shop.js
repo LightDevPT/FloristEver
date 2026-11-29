@@ -56,8 +56,6 @@ export class ShopUi {
     this.challengesModal = document.getElementById('modal-challenges');
     this.goalsContainer = document.getElementById('shop-goals-list');
     this.challengesContainer = document.getElementById('shop-challenges-list');
-    this.projectsContainer = document.getElementById('long-term-projects-list');
-    this.onTravelToZone = null;
     this.employmentContainer = document.getElementById('employment-contract-list');
     this.employmentTotalWage = document.getElementById('employment-total-wage');
     this.stockSkillsContainer = document.getElementById('stock-minimum-skills');
@@ -107,7 +105,10 @@ export class ShopUi {
   }
 
   open() {
-    if (document.body.classList.contains('subsolo-mode')) return;
+    if (
+      document.body.classList.contains('subsolo-mode')
+      || document.body.classList.contains('greenhouse-mode')
+    ) return;
     this.sound.playClick();
     if (this.modalEl) {
       this.modalEl.classList.remove('hidden');
@@ -127,7 +128,10 @@ export class ShopUi {
   }
 
   openChallenges() {
-    if (document.body.classList.contains('subsolo-mode')) return;
+    if (
+      document.body.classList.contains('subsolo-mode')
+      || document.body.classList.contains('greenhouse-mode')
+    ) return;
     this.sound.playClick();
     this.challengesModal?.classList.remove('hidden');
     this.renderChallenges();
@@ -513,9 +517,6 @@ export class ShopUi {
     if (!this.challengesContainer) return;
     this.challengesContainer.replaceChildren();
     const challenges = this.state.getChallenges();
-    this.renderLongTermProjects();
-    this.renderZoneActivities();
-
     const el = (tag, className, text) => {
       const node = document.createElement(tag);
       if (className) node.className = className;
@@ -724,90 +725,6 @@ export class ShopUi {
 
       section.append(heading, cards);
       this.challengesContainer.appendChild(section);
-    }
-  }
-
-  renderLongTermProjects() {
-    if (!this.projectsContainer) return;
-    this.projectsContainer.replaceChildren();
-
-    for (const project of this.state.getLongTermProjects()) {
-      const card = document.createElement('article');
-      card.className = `long-term-project${project.unlocked ? ' is-unlocked' : project.complete ? ' is-complete' : ''}`;
-      const heading = document.createElement('div');
-      heading.className = 'long-term-project-heading';
-      const title = document.createElement('h4');
-      title.textContent = project.zone.name;
-      const status = document.createElement('span');
-      status.textContent = project.unlocked ? 'Zona desbloqueada' : project.complete ? 'Projeto concluído' : 'Projeto em curso';
-      heading.append(
-        title,
-        status,
-        this.hud.createFavoriteButton('project', project.id)
-      );
-
-      const description = document.createElement('p');
-      description.textContent = project.description;
-      const requirements = document.createElement('ul');
-      requirements.className = 'long-term-project-requirements';
-      for (const requirement of project.progress) {
-        const item = document.createElement('li');
-        const done = requirement.current >= requirement.target;
-        item.className = done ? 'is-complete' : '';
-        item.textContent = `${done ? 'Concluído' : 'Em progresso'} · ${requirement.label}: ${formatNumber(requirement.current)}/${formatNumber(requirement.target)}`;
-        requirements.appendChild(item);
-      }
-
-      const unlock = document.createElement('p');
-      unlock.className = 'long-term-project-unlock';
-      unlock.textContent = `Desbloqueio da zona: nível ${project.unlock.level}, catálogo de ${project.unlock.flowerSpecies} espécies${project.unlock.greenhouse ? ' e Estufa das Brisas restaurada' : ''}.`;
-      card.append(heading, description, requirements, unlock);
-
-      if (project.unlocked && project.zone.id === 'greenhouse') {
-        const visit = document.createElement('button');
-        visit.type = 'button';
-        visit.className = 'btn-primary long-term-project-visit';
-        visit.textContent = `Visitar ${project.zone.name}`;
-        visit.addEventListener('click', () => {
-          if (typeof this.onTravelToZone !== 'function') {
-            throw new Error('A viagem às zonas ainda não foi ligada ao mapa do jogo.');
-          }
-          this.onTravelToZone(project.zone.id);
-          this.closeChallenges();
-        });
-        card.appendChild(visit);
-      }
-
-      this.projectsContainer.appendChild(card);
-    }
-  }
-
-  renderZoneActivities() {
-    const container = document.getElementById('zone-activities-list');
-    if (!container) return;
-    container.replaceChildren();
-    const projects = this.state.getLongTermProjects();
-    for (const zone of this.state.getZoneActivities()) {
-      const project = projects.find((entry) => entry.zone.id === zone.id);
-      const card = document.createElement('article');
-      card.className = `zone-activity-card${project?.unlocked ? ' is-unlocked' : ''}${zone.complete ? ' is-complete' : ''}`;
-      const title = document.createElement('h4');
-      title.textContent = zone.name;
-      const progress = document.createElement('p');
-      progress.textContent = project?.unlocked
-        ? `${zone.findings.filter((finding) => finding.found).length}/${zone.findings.length} recordações encontradas`
-        : 'Desbloqueia o projeto desta zona para explorar.';
-      const list = document.createElement('ul');
-      for (const finding of zone.findings) {
-        const item = document.createElement('li');
-        item.className = finding.found ? 'is-found' : '';
-        item.textContent = project?.unlocked
-          ? `${finding.found ? 'Encontrada' : 'Por encontrar'} · ${finding.found ? finding.name : 'Recordação escondida'}`
-          : 'Recordação escondida';
-        list.appendChild(item);
-      }
-      card.append(title, progress, list);
-      container.appendChild(card);
     }
   }
 

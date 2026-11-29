@@ -91,6 +91,27 @@ export class SoundController {
     this.playTone(pitch * 2, { startAt: now + 0.025, duration: 0.24, volume: 0.09, type: 'triangle', endFrequency: pitch * 1.6 });
   }
 
+  playWater() {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    this.playTone(680, { startAt: now, duration: 0.09, volume: 0.12, type: 'sine', endFrequency: 430 });
+    this.playTone(520, { startAt: now + 0.06, duration: 0.13, volume: 0.1, type: 'sine', endFrequency: 350 });
+  }
+
+  playPlant() {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    this.playTone(390, { startAt: now, duration: 0.1, volume: 0.12, type: 'triangle' });
+    this.playTone(520, { startAt: now + 0.055, duration: 0.16, volume: 0.1, type: 'sine' });
+  }
+
+  playPestAlert() {
+    if (!this.canPlaySfx()) return;
+    const now = this.ctx.currentTime;
+    this.playTone(740, { startAt: now, duration: 0.12, volume: 0.13, type: 'triangle' });
+    this.playTone(620, { startAt: now + 0.15, duration: 0.12, volume: 0.13, type: 'triangle' });
+  }
+
   playCoin() {
     if (!this.canPlaySfx()) return;
     const now = this.ctx.currentTime;

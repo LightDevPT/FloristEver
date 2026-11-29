@@ -69,6 +69,19 @@ export class AccountUi {
     `;
   }
 
+  termsMarkup() {
+    return `
+      <section class="account-terms" aria-labelledby="account-terms-title">
+        <div class="account-terms-copy">
+          <h4 id="account-terms-title">Termos e Condições</h4>
+          <p class="setting-help">Consulta a versão atual aceita pelo jogo.</p>
+        </div>
+        <span class="account-terms-version">Versão ${TERMS_VERSION}</span>
+        <button type="button" class="btn-secondary account-terms-button" data-account-view-terms>Consultar termos</button>
+      </section>
+    `;
+  }
+
   renderShell() {
     const settingsHost = document.getElementById(this.hostId);
     if (settingsHost) {
@@ -82,6 +95,7 @@ export class AccountUi {
         <div class="account-status" aria-live="polite"></div>
         <form class="account-form"></form>
         ${this.backupMarkup()}
+        ${this.termsMarkup()}
       `;
       if (this.playerProfileUi) {
         this.playerProfileUi.mount(settingsHost.querySelector('[data-player-profile-host]'));
@@ -115,6 +129,7 @@ export class AccountUi {
         <div class="account-status" aria-live="polite"></div>
         <form class="account-form"></form>
         ${this.backupMarkup()}
+        ${this.termsMarkup()}
       </div>
     `;
     document.body.appendChild(this.panel);
