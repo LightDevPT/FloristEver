@@ -1,5 +1,5 @@
 // FloristEver Service Worker
-const CACHE_NAME = 'floristever-v99';
+const CACHE_NAME = 'floristever-v100';
 const ASSETS_TO_CACHE = [
   "./",
   "./FloristEver_Termos_e_Condicoes.md",
@@ -98,15 +98,46 @@ const PRECACHED_ASSET_PATHS = new Set(
   ASSETS_TO_CACHE.map((asset) => new URL(asset, self.location.href).pathname)
 );
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
-      .catch((err) => {
-        console.error('Não foi possível pré-carregar os ficheiros da app:', err);
-        throw err;
-      })
+function isGateBlockedResponse(response) {
+  return Boolean(
+    response && (
+      response.headers.get('X-FloristEver-Gate') === 'blocked'
+      || response.status === 401
+      || response.status === 403
+      || response.status === 503
+    )
   );
+}
+
+function isNoStoreResponse(response) {
+  const cc = (response && response.headers.get('Cache-Control')) || '';
+  return cc.toLowerCase().includes('no-store');
+}
+
+function clearFloristEverCaches() {
+  return caches.keys().then((keys) => Promise.all(
+    keys.filter((key) => key.startsWith('floristever-'))
+      .map((key) => caches.delete(key))
+  ));
+}
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil((async () => {
+    try {
+      const probe = await fetch('./index.html', { cache: 'no-store' });
+      if (isGateBlockedResponse(probe) || isNoStoreResponse(probe)) {
+        if (isGateBlockedResponse(probe)) {
+          await clearFloristEverCaches();
+        }
+        return;
+      }
+      const cache = await caches.open(CACHE_NAME);
+      await cache.addAll(ASSETS_TO_CACHE);
+    } catch (err) {
+      console.warn('Pré-carregamento offline ignorado:', err);
+    }
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -134,17 +165,36 @@ self.addEventListener('fetch', (event) => {
     || !['http:', 'https:'].includes(requestUrl.protocol)
     || requestUrl.origin !== self.location.origin
     || requestUrl.pathname.startsWith('/api/')
+    || requestUrl.pathname.startsWith('/.netlify/functions/')
+    || requestUrl.pathname === '/__dev-login'
+    || requestUrl.pathname === '/sair'
   ) {
     return;
   }
   const isNavigation = event.request.mode === 'navigate';
   if (!isNavigation && !PRECACHED_ASSET_PATHS.has(requestUrl.pathname)) return;
 
-  // Network-first para evitar servir versões obsoletas durante o jogo
+  // Network-first para garantir que o bloqueio do servidor se sobrepõe sempre à cache
+  const networkRequest = isNavigation
+    ? fetch(event.request, { cache: 'no-store' })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    networkRequest
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+        if (isGateBlockedResponse(networkResponse)) {
+          event.waitUntil(
+            clearFloristEverCaches()
+              .catch((err) => console.warn('Não foi possível limpar o cache bloqueado:', err))
+          );
+          return networkResponse;
+        }
+        if (
+          networkResponse
+          && networkResponse.status === 200
+          && networkResponse.type === 'basic'
+          && !isNoStoreResponse(networkResponse)
+        ) {
           const responseToCache = networkResponse.clone();
           event.waitUntil(
             caches.open(CACHE_NAME)
