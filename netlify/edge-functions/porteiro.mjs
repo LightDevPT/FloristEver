@@ -155,8 +155,8 @@ export function createGateHandler({ envGetter = readEnv, nowFn = () => Date.now(
       const users = parseDevUsers(envGetter('DEV_USERS'));
       if (!secret || !users) {
         const res = wantsHtml
-          ? buildUnavailableResponse({ isDev: true })
-          : buildPlainBlockedResponse({ status: 503, isDev: true, message: 'Acesso temporariamente indisponível.' });
+          ? await buildDevLoginResponse({ status: 503 })
+          : buildPlainBlockedResponse({ status: 503, isDev: true, message: 'Acesso reservado.' });
         return finalizeHeadIfNeeded(request, res);
       }
 

@@ -1,200 +1,444 @@
 import { NOINDEX_HEADER, DEFAULT_GATE_HEADER, DEFAULT_GATE_VALUE } from './gate-auth.mjs';
 
-const LOGO_SVG = `<svg class="logo" viewBox="0 0 96 96" width="84" height="84" aria-hidden="true" focusable="false">
-  <rect x="4" y="4" width="88" height="88" rx="24" fill="#FFF6E5" stroke="#2F5D4A" stroke-width="5"/>
-  <circle cx="48" cy="44" r="14" fill="#F4A6B8" stroke="#2F5D4A" stroke-width="3.5"/>
-  <circle cx="48" cy="27" r="10.5" fill="#F4A6B8" stroke="#2F5D4A" stroke-width="3.5"/>
-  <circle cx="64" cy="39" r="10.5" fill="#F4A6B8" stroke="#2F5D4A" stroke-width="3.5"/>
-  <circle cx="58" cy="57" r="10.5" fill="#F4A6B8" stroke="#2F5D4A" stroke-width="3.5"/>
-  <circle cx="38" cy="57" r="10.5" fill="#F4A6B8" stroke="#2F5D4A" stroke-width="3.5"/>
-  <circle cx="32" cy="39" r="10.5" fill="#F4A6B8" stroke="#2F5D4A" stroke-width="3.5"/>
-  <circle cx="48" cy="44" r="9" fill="#F7C948" stroke="#2F5D4A" stroke-width="3.5"/>
-  <path d="M48 58v20" stroke="#2F5D4A" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M48 70c-8-7-16-6-19-1 4 7 12 8 19 1z" fill="#5FA36B" stroke="#2F5D4A" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M48 66c8-7 16-6 19-1-4 7-12 8-19 1z" fill="#5FA36B" stroke="#2F5D4A" stroke-width="3" stroke-linejoin="round"/>
+const LOGO_SVG = `<svg class="brand-svg" viewBox="0 0 112 112" width="112" height="112" role="img" aria-label="FloristEver" focusable="false">
+  <defs>
+    <radialGradient id="petalG" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#fffdf5"/>
+      <stop offset="68%" stop-color="#fbf1d6"/>
+      <stop offset="100%" stop-color="#f2d6b6"/>
+    </radialGradient>
+    <radialGradient id="pinkPetalG" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffd5e0"/>
+      <stop offset="100%" stop-color="#f4a6b8"/>
+    </radialGradient>
+    <radialGradient id="goldG" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffe785"/>
+      <stop offset="100%" stop-color="#f7b731"/>
+    </radialGradient>
+  </defs>
+  <circle cx="56" cy="56" r="50" fill="var(--cream)" stroke="var(--ink)" stroke-width="5"/>
+  <circle cx="56" cy="56" r="43" fill="none" stroke="rgba(47,90,59,0.14)" stroke-width="2" stroke-dasharray="4 5"/>
+  <g stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round">
+    <path d="M56 64V90" stroke-linecap="round"/>
+    <path d="M56 80c-10-9-19-8-22-1 5 9 14 10 22 1z" fill="#6fcf41"/>
+    <path d="M56 75c10-9 19-8 22-1-5 9-14 10-22 1z" fill="#49ad2b"/>
+  </g>
+  <g stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round">
+    <circle cx="56" cy="30" r="12" fill="url(#pinkPetalG)"/>
+    <circle cx="75.5" cy="44" r="12" fill="url(#petalG)"/>
+    <circle cx="68" cy="67" r="12" fill="url(#pinkPetalG)"/>
+    <circle cx="44" cy="67" r="12" fill="url(#petalG)"/>
+    <circle cx="36.5" cy="44" r="12" fill="url(#pinkPetalG)"/>
+    <circle cx="56" cy="49" r="12.5" fill="url(#goldG)"/>
+  </g>
+  <circle cx="51.5" cy="44.5" r="3.5" fill="rgba(255,255,255,0.72)"/>
 </svg>`;
+
+const PETALS_HTML = `<div class="flora" aria-hidden="true">
+  <svg class="flower f1" viewBox="0 0 80 80"><g fill="#fff8e8" fill-opacity="0.52" stroke="#2f5a3b" stroke-opacity="0.16" stroke-width="2"><circle cx="40" cy="22" r="13"/><circle cx="57" cy="34" r="13"/><circle cx="51" cy="54" r="13"/><circle cx="29" cy="54" r="13"/><circle cx="23" cy="34" r="13"/></g><circle cx="40" cy="40" r="9.5" fill="#ffc93a" fill-opacity="0.65" stroke="#2f5a3b" stroke-opacity="0.18" stroke-width="2"/></svg>
+  <svg class="flower f2" viewBox="0 0 80 80"><g fill="#ffd0dc" fill-opacity="0.52" stroke="#2f5a3b" stroke-opacity="0.14" stroke-width="2"><circle cx="40" cy="22" r="13"/><circle cx="57" cy="34" r="13"/><circle cx="51" cy="54" r="13"/><circle cx="29" cy="54" r="13"/><circle cx="23" cy="34" r="13"/></g><circle cx="40" cy="40" r="9" fill="#ffe07a" fill-opacity="0.7" stroke="#2f5a3b" stroke-opacity="0.16" stroke-width="2"/></svg>
+  <svg class="flower f3" viewBox="0 0 80 80"><g fill="#fff8e8" fill-opacity="0.46" stroke="#2f5a3b" stroke-opacity="0.14" stroke-width="2"><circle cx="40" cy="22" r="12"/><circle cx="57" cy="34" r="12"/><circle cx="51" cy="54" r="12"/><circle cx="29" cy="54" r="12"/><circle cx="23" cy="34" r="12"/></g><circle cx="40" cy="40" r="8.5" fill="#ffc93a" fill-opacity="0.6" stroke="#2f5a3b" stroke-opacity="0.14" stroke-width="2"/></svg>
+  <span class="petal p1"></span>
+  <span class="petal p2"></span>
+  <span class="petal p3"></span>
+  <span class="petal p4"></span>
+  <span class="petal p5"></span>
+  <span class="petal p6"></span>
+</div>`;
 
 const SHARED_CSS = `
 :root {
-  --cream: #FFF6E5;
-  --grass: #A8D5A2;
-  --leaf: #5FA36B;
-  --deep: #2F5D4A;
-  --peony: #F4A6B8;
-  --raspberry: #E0577D;
-  --sun: #F7C948;
-  --wood: #C99A6B;
-  --plum: #3A2E39;
-  --font: 'Quicksand', 'Nunito', ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font: "Fredoka", "Quicksand", "Nunito", "Baloo 2", "Trebuchet MS", ui-rounded, system-ui, -apple-system, sans-serif;
+  --ink: #2f5a3b;
+  --ink-soft: rgba(47, 90, 59, 0.78);
+  --meadow: #a9d96f;
+  --meadow-light: #bfe68d;
+  --meadow-deep: #7ebc59;
+  --cream: #fbf1d6;
+  --cream-2: #f3e4bd;
+  --leaf: #49ad2b;
+  --leaf-hover: #3d9523;
+  --gold: #ffc93a;
+  --pink: #f4a6b8;
+  --danger: #b4234a;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html, body {
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
   margin: 0;
+  padding: 0;
+  width: 100%;
   min-height: 100%;
-  font-family: var(--font);
-  color: var(--plum);
-  background:
-    radial-gradient(circle at 15% 18%, rgba(255, 246, 229, 0.72) 0 12%, transparent 38%),
-    radial-gradient(circle at 86% 12%, rgba(244, 166, 184, 0.45) 0 10%, transparent 36%),
-    radial-gradient(circle at 80% 88%, rgba(247, 201, 72, 0.28) 0 12%, transparent 40%),
-    linear-gradient(160deg, #A8D5A2 0%, #87C38F 50%, #6FB17F 100%);
+  background-color: var(--meadow);
+  -webkit-text-size-adjust: 100%;
 }
+
 body {
-  display: grid;
-  place-items: center;
-  padding: clamp(1rem, 4vw, 2.5rem);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  color: var(--ink);
+  background-color: var(--meadow);
+  background-image:
+    radial-gradient(ellipse 68% 54% at 50% 42%, rgba(255, 255, 228, 0.48) 0%, rgba(255, 255, 228, 0) 70%),
+    radial-gradient(ellipse 100% 90% at 50% 50%, rgba(169, 217, 111, 0) 48%, rgba(46, 110, 40, 0.24) 100%),
+    linear-gradient(180deg, #b5e17c 0%, #a9d96f 48%, #93c962 100%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  position: relative;
 }
-.card {
-  width: min(100%, 34rem);
-  background: var(--cream);
-  border: 3px solid var(--deep);
-  border-radius: 26px;
-  box-shadow: 0 8px 0 var(--deep), 0 24px 48px rgba(47, 93, 74, 0.22);
-  padding: clamp(1.5rem, 4vw, 2.5rem);
-  text-align: center;
-  animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+.flora {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
 }
-@keyframes popIn {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+
+.flower {
+  position: absolute;
+  width: clamp(58px, 10vw, 118px);
+  height: auto;
+  will-change: transform;
+}
+
+.f1 {
+  top: clamp(14px, 5vh, 52px);
+  left: clamp(12px, 5vw, 64px);
+  transform: rotate(-10deg);
+  animation: sway 7.5s ease-in-out infinite alternate;
+}
+
+.f2 {
+  bottom: clamp(46px, 8vh, 88px);
+  right: clamp(12px, 5vw, 68px);
+  width: clamp(66px, 11vw, 128px);
+  transform: rotate(12deg);
+  animation: sway 8.8s ease-in-out infinite alternate-reverse;
+}
+
+.f3 {
+  top: clamp(32px, 12vh, 110px);
+  right: clamp(20px, 9vw, 120px);
+  width: clamp(44px, 7vw, 82px);
+  opacity: 0.72;
+  animation: sway 9.2s ease-in-out infinite alternate;
+}
+
+.petal {
+  position: absolute;
+  border-radius: 70% 30% 65% 35% / 60% 40% 60% 40%;
+  opacity: 0.55;
+  animation: drift var(--d, 11s) ease-in-out infinite alternate;
+}
+
+.p1 { width: 18px; height: 12px; background: #fff8e8; top: 18%; left: 22%; --d: 9.5s; }
+.p2 { width: 15px; height: 10px; background: #ffd0dc; top: 28%; left: 78%; --d: 11.5s; }
+.p3 { width: 20px; height: 13px; background: #ffd0dc; bottom: 26%; left: 12%; --d: 10.5s; }
+.p4 { width: 14px; height: 9px; background: #fff8e8; bottom: 20%; left: 68%; --d: 12.5s; }
+.p5 { width: 16px; height: 11px; background: #ffe48d; top: 62%; left: 86%; --d: 8.8s; }
+.p6 { width: 13px; height: 9px; background: #fff8e8; top: 46%; left: 7%; --d: 13s; }
+
+@keyframes sway {
+  from { transform: translateY(0) rotate(-6deg); }
+  to { transform: translateY(-8px) rotate(6deg); }
+}
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(14px, -18px, 0) rotate(28deg); }
+}
+
+@keyframes logoIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.logo {
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: max(2rem, env(safe-area-inset-top)) clamp(1.25rem, 5vw, 3rem) clamp(1.5rem, 4vh, 2.5rem);
+  text-align: center;
+}
+
+.content {
+  width: min(100%, 38rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.85rem, 2.4vh, 1.35rem);
+  animation: logoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.brand-svg {
   display: block;
-  margin: 0 auto 1rem;
-  filter: drop-shadow(0 4px 0 rgba(47, 93, 74, 0.16));
+  width: clamp(86px, 14vw, 118px);
+  height: auto;
+  filter: drop-shadow(0 8px 12px rgba(47, 90, 59, 0.24));
+  animation: bob 5.4s ease-in-out 0.6s infinite;
 }
-.badge {
-  display: inline-block;
-  padding: 0.32rem 0.85rem;
+
+.wordmark {
+  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
-  background: rgba(95, 163, 107, 0.16);
-  border: 2px solid var(--deep);
-  color: var(--deep);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 0.8rem;
+  padding: 0.3rem 1.05rem;
+  box-shadow: 0 3px 0 rgba(47, 90, 59, 0.32);
 }
-.badge--dev {
-  background: rgba(244, 166, 184, 0.32);
-}
+
 h1 {
-  margin: 0 0 0.55rem;
-  font-size: clamp(1.55rem, 4vw, 2.1rem);
-  line-height: 1.15;
-  color: var(--deep);
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.9rem, 5vw, 2.95rem);
+  line-height: 1.12;
+  font-weight: 700;
+  color: var(--ink);
+  text-shadow: 0 2px 0 rgba(255, 255, 240, 0.55);
 }
-p {
-  margin: 0 auto 1.25rem;
-  max-width: 28rem;
-  font-size: 0.98rem;
-  line-height: 1.55;
-  color: rgba(58, 46, 57, 0.9);
+
+.lead {
+  margin: 0;
+  max-width: 30rem;
+  font-size: clamp(1rem, 2.2vw, 1.16rem);
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--ink-soft);
 }
+
 .countdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin: 1.35rem 0 1.2rem;
+  gap: clamp(0.5rem, 2vw, 0.9rem);
+  width: min(100%, 28rem);
+  margin-top: 0.55rem;
 }
+
 .unit {
-  background: #FFFFFF;
-  border: 2.5px solid var(--deep);
-  border-radius: 16px;
-  padding: 0.75rem 0.35rem;
-  box-shadow: 0 3px 0 var(--deep);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  padding: clamp(0.75rem, 2.2vw, 1.05rem) 0.4rem;
+  box-shadow: 0 4px 0 rgba(47, 90, 59, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.72);
 }
+
 .value {
   display: block;
-  font-size: clamp(1.35rem, 4.5vw, 1.95rem);
-  font-weight: 800;
-  color: var(--deep);
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.45rem, 4.4vw, 2.15rem);
+  font-weight: 700;
   line-height: 1.05;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
+
 .label {
   display: block;
-  margin-top: 0.28rem;
-  font-size: 0.72rem;
+  margin-top: 0.3rem;
+  font-size: clamp(0.68rem, 1.6vw, 0.76rem);
   font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: rgba(47, 93, 74, 0.78);
+  color: var(--ink-soft);
 }
-.meta {
-  margin: 0;
-  padding-top: 0.85rem;
-  border-top: 2px dashed rgba(47, 93, 74, 0.25);
-  font-size: 0.84rem;
-  color: rgba(58, 46, 57, 0.76);
+
+.open-date {
+  margin: 0.3rem 0 0;
+  font-size: clamp(0.86rem, 1.8vw, 0.95rem);
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(251, 241, 214, 0.72);
+  border: 2px solid rgba(47, 90, 59, 0.25);
+  border-radius: 999px;
+  padding: 0.38rem 1rem;
 }
-form {
-  display: grid;
-  gap: 0.9rem;
-  text-align: left;
-  margin-top: 1.15rem;
-}
-label {
-  display: grid;
-  gap: 0.35rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--deep);
-}
-input {
+
+.site-footer {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
   width: 100%;
-  padding: 0.78rem 0.95rem;
-  border: 2.5px solid var(--deep);
+  text-align: center;
+  padding: 0.9rem 1rem max(1.1rem, env(safe-area-inset-bottom));
+  font-size: clamp(0.74rem, 1.4vw, 0.82rem);
+  font-weight: 600;
+  color: rgba(47, 90, 59, 0.82);
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .site-footer {
+    white-space: normal;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage {
+    padding-top: 1rem;
+    padding-bottom: 0.75rem;
+  }
+  .brand-svg {
+    width: 72px;
+  }
+  .content {
+    gap: 0.55rem;
+  }
+  .countdown {
+    margin-top: 0.25rem;
+  }
+  .site-footer {
+    padding: 0.45rem 1rem 0.6rem;
+  }
+}
+
+/* Modal discreto (aberto apenas após 5 toques no logótipo em < 3s no site dev) */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(34, 64, 41, 0.46);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.auth-backdrop[hidden] {
+  display: none;
+}
+
+.auth-dialog {
+  width: min(100%, 22.5rem);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  padding: 1.5rem 1.45rem 1.35rem;
+  box-shadow: 0 8px 0 rgba(47, 90, 59, 0.45), 0 22px 44px rgba(25, 55, 32, 0.34);
+  text-align: left;
+  animation: logoIn 0.22s ease-out both;
+}
+
+.auth-dialog h2 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+}
+
+.auth-dialog form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.auth-dialog label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.auth-dialog input {
+  width: 100%;
+  padding: 0.72rem 0.9rem;
+  border: 2.5px solid var(--ink);
   border-radius: 14px;
-  background: #FFFFFF;
-  color: var(--plum);
+  background: #ffffff;
+  color: var(--ink);
   font: inherit;
   font-size: 1rem;
   outline: none;
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
-input:focus {
+
+.auth-dialog input:focus {
   border-color: var(--leaf);
-  box-shadow: 0 0 0 4px rgba(95, 163, 107, 0.25);
+  box-shadow: 0 0 0 4px rgba(73, 173, 43, 0.22);
 }
-button {
-  margin-top: 0.25rem;
+
+.auth-dialog button[type="submit"] {
+  margin-top: 0.2rem;
   width: 100%;
-  padding: 0.85rem 1.2rem;
-  border: 3px solid var(--deep);
+  padding: 0.8rem 1rem;
+  border: 3px solid var(--ink);
   border-radius: 16px;
-  background: var(--leaf);
-  color: #FFFFFF;
+  background: linear-gradient(180deg, #6fcf41 0%, #49ad2b 100%);
+  color: #ffffff;
   font: inherit;
   font-size: 1rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 4px 0 var(--deep);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
-}
-button:hover { background: #4F925B; }
-button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--deep); }
-button:disabled { opacity: 0.72; cursor: wait; }
-.status {
-  min-height: 1.35rem;
-  margin: 0.85rem 0 0;
-  font-size: 0.88rem;
   font-weight: 700;
-  color: #B4234A;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(47, 90, 59, 0.45);
 }
-.footer {
-  margin-top: 1.25rem;
-  font-size: 0.78rem;
-  color: rgba(47, 93, 74, 0.72);
+
+.auth-dialog button[type="submit"]:hover {
+  background: linear-gradient(180deg, #62c435 0%, #3d9523 100%);
 }
-@media (max-width: 440px) {
-  .countdown { gap: 0.42rem; }
-  .unit { padding: 0.62rem 0.2rem; border-radius: 13px; }
+
+.auth-dialog button[type="submit"]:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(47, 90, 59, 0.45);
 }
+
+.auth-dialog button[type="submit"]:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.auth-status {
+  min-height: 1.25rem;
+  margin: 0.75rem 0 0;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card { animation: none; }
-  input, button { transition: none; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 `;
 
@@ -258,15 +502,17 @@ function renderDocument({ title, robotsMeta, bodyHtml, inlineScript = '' }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2F5D4A">
+  <meta name="theme-color" content="#a9d96f">
   ${robotsMeta}
   <title>${escapeHtml(title)}</title>
   <style>${SHARED_CSS}</style>
 </head>
 <body>
-  <main class="card">
+  ${PETALS_HTML}
+  <main class="stage">
     ${bodyHtml}
   </main>
+  <footer class="site-footer">&copy; 2026 Light Group. Todos os direitos reservados.</footer>
   ${scriptTag}
 </body>
 </html>`;
@@ -306,25 +552,26 @@ export async function buildPublicBlockResponse({ openAtMs, status = 503 }) {
 
   const scriptHash = inlineScript ? await scriptSha256Base64(inlineScript) : null;
   const countdownHtml = safeMs === null
-    ? `<p class="meta">A loja está temporariamente fechada. Volta mais tarde.</p>`
+    ? ''
     : `<div class="countdown" role="timer" aria-live="off" aria-label="Contagem decrescente até à abertura">
         <div class="unit"><span class="value" id="cd-days">--</span><span class="label">Dias</span></div>
         <div class="unit"><span class="value" id="cd-hours">--</span><span class="label">Horas</span></div>
         <div class="unit"><span class="value" id="cd-mins">--</span><span class="label">Min</span></div>
         <div class="unit"><span class="value" id="cd-secs">--</span><span class="label">Seg</span></div>
       </div>
-      <p class="meta">Abertura oficial: <strong>15 de janeiro de 2027, 00:00</strong> (Lisboa)</p>
-      <noscript><p class="meta">Data de abertura: ${escapeHtml(openIso)}</p></noscript>`;
+      <p class="open-date">Abertura oficial: 15 de janeiro de 2027, 00:00 (Lisboa)</p>
+      <noscript><p class="open-date">Data de abertura: ${escapeHtml(openIso)}</p></noscript>`;
 
   const html = renderDocument({
     title: 'FloristEver — Abre em breve',
     robotsMeta: '',
-    bodyHtml: `${LOGO_SVG}
-      <div class="badge">Em preparação</div>
+    bodyHtml: `<section class="content">
+      <div class="brand-mark">${LOGO_SVG}</div>
+      <span class="wordmark">FloristEver</span>
       <h1>O jardim abre em breve</h1>
-      <p>Estamos a cuidar das últimas flores e ramos antes da abertura oficial do <strong>FloristEver</strong>.</p>
+      <p class="lead">Estamos a cuidar das últimas flores e ramos antes da abertura oficial.</p>
       ${countdownHtml}
-      <div class="footer">&copy; 2026–2027 Light Group &middot; FloristEver</div>`,
+    </section>`,
     inlineScript
   });
 
@@ -338,25 +585,59 @@ export async function buildPublicBlockResponse({ openAtMs, status = 503 }) {
 
 export async function buildDevLoginResponse({ status = 401 } = {}) {
   const inlineScript = `(() => {
-  const form = document.getElementById('dev-login-form');
-  const statusEl = document.getElementById('dev-login-status');
-  const btn = document.getElementById('dev-login-submit');
-  if (!form || !statusEl || !btn) return;
+  const trigger = document.getElementById('fe-brand');
+  const backdrop = document.getElementById('fe-gate');
+  const form = document.getElementById('fe-gate-form');
+  const userEl = document.getElementById('fe-gate-u');
+  const passEl = document.getElementById('fe-gate-p');
+  const statusEl = document.getElementById('fe-gate-status');
+  const submitBtn = document.getElementById('fe-gate-submit');
+  if (!trigger || !backdrop || !form || !userEl || !passEl || !statusEl || !submitBtn) return;
+
+  let taps = [];
+  function openModal() {
+    backdrop.hidden = false;
+    statusEl.textContent = '';
+    setTimeout(() => userEl.focus(), 20);
+  }
+  function closeModal() {
+    backdrop.hidden = true;
+    form.reset();
+    statusEl.textContent = '';
+  }
+
+  trigger.addEventListener('click', () => {
+    const now = Date.now();
+    taps = taps.filter((t) => now - t < 3000);
+    taps.push(now);
+    if (taps.length >= 5) {
+      taps = [];
+      openModal();
+    }
+  });
+
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) closeModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !backdrop.hidden) closeModal();
+  });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     statusEl.textContent = '';
-    btn.disabled = true;
-    const orig = btn.textContent;
-    btn.textContent = 'A verificar...';
-    const data = new FormData(form);
+    submitBtn.disabled = true;
+    const orig = submitBtn.textContent;
+    submitBtn.textContent = 'A verificar...';
     try {
       const response = await fetch('/__dev-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         credentials: 'same-origin',
         body: JSON.stringify({
-          username: String(data.get('username') || ''),
-          password: String(data.get('password') || '')
+          username: String(userEl.value || ''),
+          password: String(passEl.value || '')
         })
       });
       if (response.ok) {
@@ -372,31 +653,37 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
     } catch {
       statusEl.textContent = 'Não foi possível validar o acesso. Tenta novamente.';
     } finally {
-      btn.disabled = false;
-      btn.textContent = orig;
+      submitBtn.disabled = false;
+      submitBtn.textContent = orig;
     }
   });
 })();`;
 
   const scriptHash = await scriptSha256Base64(inlineScript);
   const html = renderDocument({
-    title: 'FloristEver Dev — Acesso protegido',
+    title: 'FloristEver — Versão de desenvolvimento',
     robotsMeta: '<meta name="robots" content="noindex, nofollow, noarchive">',
-    bodyHtml: `${LOGO_SVG}
-      <div class="badge badge--dev">Ambiente Dev</div>
-      <h1>Acesso reservado</h1>
-      <p>Introduz as tuas credenciais autorizadas para aceder ao ambiente de desenvolvimento do FloristEver.</p>
-      <form id="dev-login-form" method="post" action="/__dev-login" autocomplete="off">
-        <label for="dev-user">Utilizador
-          <input id="dev-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required>
-        </label>
-        <label for="dev-pass">Senha
-          <input id="dev-pass" name="password" type="password" autocomplete="current-password" maxlength="256" required>
-        </label>
-        <button id="dev-login-submit" type="submit">Entrar</button>
-      </form>
-      <p id="dev-login-status" class="status" role="alert" aria-live="polite"></p>
-      <div class="footer">Acesso privado &middot; Light Group</div>`,
+    bodyHtml: `<section class="content">
+      <div class="brand-mark" id="fe-brand">${LOGO_SVG}</div>
+      <span class="wordmark">FloristEver</span>
+      <h1>Versão de desenvolvimento</h1>
+      <p class="lead">Acesso reservado à equipa FloristEver.</p>
+    </section>
+    <div id="fe-gate" class="auth-backdrop" hidden>
+      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="fe-gate-title">
+        <h2 id="fe-gate-title">Área reservada</h2>
+        <form id="fe-gate-form" method="post" action="/__dev-login" autocomplete="off">
+          <label for="fe-gate-u">Utilizador
+            <input id="fe-gate-u" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required>
+          </label>
+          <label for="fe-gate-p">Senha
+            <input id="fe-gate-p" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+          </label>
+          <button id="fe-gate-submit" type="submit">Entrar</button>
+        </form>
+        <p id="fe-gate-status" class="auth-status" role="alert" aria-live="polite"></p>
+      </div>
+    </div>`,
     inlineScript
   });
 
@@ -407,14 +694,19 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
 }
 
 export function buildUnavailableResponse({ isDev = false } = {}) {
+  const heading = isDev ? 'Versão de desenvolvimento' : 'O jardim abre em breve';
+  const phrase = isDev
+    ? 'Acesso reservado à equipa FloristEver.'
+    : 'Estamos a cuidar das últimas flores e ramos antes da abertura oficial.';
   const html = renderDocument({
-    title: 'FloristEver — Temporariamente indisponível',
+    title: isDev ? 'FloristEver — Versão de desenvolvimento' : 'FloristEver — Abre em breve',
     robotsMeta: isDev ? '<meta name="robots" content="noindex, nofollow, noarchive">' : '',
-    bodyHtml: `${LOGO_SVG}
-      <div class="badge">Bloqueado</div>
-      <h1>Acesso temporariamente indisponível</h1>
-      <p>O acesso a este endereço encontra-se bloqueado de momento. Tenta novamente mais tarde.</p>
-      <div class="footer">&copy; 2026–2027 Light Group &middot; FloristEver</div>`
+    bodyHtml: `<section class="content">
+      <div class="brand-mark">${LOGO_SVG}</div>
+      <span class="wordmark">FloristEver</span>
+      <h1>${heading}</h1>
+      <p class="lead">${phrase}</p>
+    </section>`
   });
 
   return new Response(html, {
