@@ -11,7 +11,7 @@
 [[edge_functions]]
   function = "porteiro"
   path = "/*"
-  excludedPath = ["/api/*", "/account/reset-password", "/sw.js"]
+  excludedPath = ["/api/*", "/account/reset-password", "/sw.js", "/__bloqueio/*"]
 
 [[redirects]]
   from = "/api/v1/*"

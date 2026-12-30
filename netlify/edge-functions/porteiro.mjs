@@ -193,5 +193,5 @@ export default createGateHandler();
 
 export const config = {
   path: '/*',
-  excludedPath: ['/api/*', '/account/reset-password', '/sw.js']
+  excludedPath: ['/api/*', '/account/reset-password', '/sw.js', '/__bloqueio/*']
 };

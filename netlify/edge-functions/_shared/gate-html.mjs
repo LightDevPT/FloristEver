@@ -1,441 +1,293 @@
 import { NOINDEX_HEADER, DEFAULT_GATE_HEADER, DEFAULT_GATE_VALUE } from './gate-auth.mjs';
 
-const LOGO_SVG = `<svg class="brand-svg" viewBox="0 0 112 112" width="112" height="112" role="img" aria-label="FloristEver" focusable="false">
-  <defs>
-    <radialGradient id="petalG" cx="50%" cy="35%" r="70%">
-      <stop offset="0%" stop-color="#fffdf5"/>
-      <stop offset="68%" stop-color="#fbf1d6"/>
-      <stop offset="100%" stop-color="#f2d6b6"/>
-    </radialGradient>
-    <radialGradient id="pinkPetalG" cx="50%" cy="30%" r="70%">
-      <stop offset="0%" stop-color="#ffd5e0"/>
-      <stop offset="100%" stop-color="#f4a6b8"/>
-    </radialGradient>
-    <radialGradient id="goldG" cx="40%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#ffe785"/>
-      <stop offset="100%" stop-color="#f7b731"/>
-    </radialGradient>
-  </defs>
-  <circle cx="56" cy="56" r="50" fill="var(--cream)" stroke="var(--ink)" stroke-width="5"/>
-  <circle cx="56" cy="56" r="43" fill="none" stroke="rgba(47,90,59,0.14)" stroke-width="2" stroke-dasharray="4 5"/>
-  <g stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round">
-    <path d="M56 64V90" stroke-linecap="round"/>
-    <path d="M56 80c-10-9-19-8-22-1 5 9 14 10 22 1z" fill="#6fcf41"/>
-    <path d="M56 75c10-9 19-8 22-1-5 9-14 10-22 1z" fill="#49ad2b"/>
-  </g>
-  <g stroke="var(--ink)" stroke-width="3.2" stroke-linejoin="round">
-    <circle cx="56" cy="30" r="12" fill="url(#pinkPetalG)"/>
-    <circle cx="75.5" cy="44" r="12" fill="url(#petalG)"/>
-    <circle cx="68" cy="67" r="12" fill="url(#pinkPetalG)"/>
-    <circle cx="44" cy="67" r="12" fill="url(#petalG)"/>
-    <circle cx="36.5" cy="44" r="12" fill="url(#pinkPetalG)"/>
-    <circle cx="56" cy="49" r="12.5" fill="url(#goldG)"/>
-  </g>
-  <circle cx="51.5" cy="44.5" r="3.5" fill="rgba(255,255,255,0.72)"/>
-</svg>`;
-
-const PETALS_HTML = `<div class="flora" aria-hidden="true">
-  <svg class="flower f1" viewBox="0 0 80 80"><g fill="#fff8e8" fill-opacity="0.52" stroke="#2f5a3b" stroke-opacity="0.16" stroke-width="2"><circle cx="40" cy="22" r="13"/><circle cx="57" cy="34" r="13"/><circle cx="51" cy="54" r="13"/><circle cx="29" cy="54" r="13"/><circle cx="23" cy="34" r="13"/></g><circle cx="40" cy="40" r="9.5" fill="#ffc93a" fill-opacity="0.65" stroke="#2f5a3b" stroke-opacity="0.18" stroke-width="2"/></svg>
-  <svg class="flower f2" viewBox="0 0 80 80"><g fill="#ffd0dc" fill-opacity="0.52" stroke="#2f5a3b" stroke-opacity="0.14" stroke-width="2"><circle cx="40" cy="22" r="13"/><circle cx="57" cy="34" r="13"/><circle cx="51" cy="54" r="13"/><circle cx="29" cy="54" r="13"/><circle cx="23" cy="34" r="13"/></g><circle cx="40" cy="40" r="9" fill="#ffe07a" fill-opacity="0.7" stroke="#2f5a3b" stroke-opacity="0.16" stroke-width="2"/></svg>
-  <svg class="flower f3" viewBox="0 0 80 80"><g fill="#fff8e8" fill-opacity="0.46" stroke="#2f5a3b" stroke-opacity="0.14" stroke-width="2"><circle cx="40" cy="22" r="12"/><circle cx="57" cy="34" r="12"/><circle cx="51" cy="54" r="12"/><circle cx="29" cy="54" r="12"/><circle cx="23" cy="34" r="12"/></g><circle cx="40" cy="40" r="8.5" fill="#ffc93a" fill-opacity="0.6" stroke="#2f5a3b" stroke-opacity="0.14" stroke-width="2"/></svg>
-  <span class="petal p1"></span>
-  <span class="petal p2"></span>
-  <span class="petal p3"></span>
-  <span class="petal p4"></span>
-  <span class="petal p5"></span>
-  <span class="petal p6"></span>
-</div>`;
-
-const SHARED_CSS = `
-:root {
-  --font: "Fredoka", "Quicksand", "Nunito", "Baloo 2", "Trebuchet MS", ui-rounded, system-ui, -apple-system, sans-serif;
-  --ink: #2f5a3b;
-  --ink-soft: rgba(47, 90, 59, 0.78);
-  --meadow: #a9d96f;
-  --meadow-light: #bfe68d;
-  --meadow-deep: #7ebc59;
-  --cream: #fbf1d6;
-  --cream-2: #f3e4bd;
-  --leaf: #49ad2b;
-  --leaf-hover: #3d9523;
-  --gold: #ffc93a;
-  --pink: #f4a6b8;
-  --danger: #b4234a;
+const JOGUEAGORA_CSS = `
+@font-face {
+  font-family: Fredoka;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("/__bloqueio/fredoka-700.woff2") format("woff2");
 }
-
-*, *::before, *::after {
+@font-face {
+  font-family: Nunito;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/__bloqueio/nunito-400.woff2") format("woff2");
+}
+:root {
+  font-family: Nunito, "Segoe UI", sans-serif;
+  color: #26402a;
+  background: #8bdc5c;
+}
+* {
   box-sizing: border-box;
 }
-
-html {
-  margin: 0;
-  padding: 0;
+html, body {
   width: 100%;
+  min-width: 0;
   min-height: 100%;
-  background-color: var(--meadow);
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
+  min-height: 100dvh;
   margin: 0;
-  padding: 0;
+  background: #8bdc5c;
+}
+body {
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.coming-soon {
+  position: relative;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font);
-  color: var(--ink);
-  background-color: var(--meadow);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(12px, env(safe-area-inset-bottom));
+  background: #8bdc5c;
   background-image:
-    radial-gradient(ellipse 68% 54% at 50% 42%, rgba(255, 255, 228, 0.48) 0%, rgba(255, 255, 228, 0) 70%),
-    radial-gradient(ellipse 100% 90% at 50% 50%, rgba(169, 217, 111, 0) 48%, rgba(46, 110, 40, 0.24) 100%),
-    linear-gradient(180deg, #b5e17c 0%, #a9d96f 48%, #93c962 100%);
+    radial-gradient(circle at 50% 18%, rgba(255, 244, 160, 0.78), transparent 42%),
+    linear-gradient(145deg, #77c950, #a3df73);
   background-repeat: no-repeat;
   background-size: cover;
-  background-attachment: fixed;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-  position: relative;
 }
-
-.flora {
+.coming-soon__glow {
   position: fixed;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  width: min(520px, 75vw);
+  height: min(520px, 75vw);
+  border-radius: 50%;
+  background: rgba(255, 246, 214, 0.24);
+  transform: translate(-50%, -54%);
+  filter: blur(12px);
   pointer-events: none;
-  overflow: hidden;
-  z-index: 0;
 }
-
-.flower {
-  position: absolute;
-  width: clamp(58px, 10vw, 118px);
-  height: auto;
-  will-change: transform;
-}
-
-.f1 {
-  top: clamp(14px, 5vh, 52px);
-  left: clamp(12px, 5vw, 64px);
-  transform: rotate(-10deg);
-  animation: sway 7.5s ease-in-out infinite alternate;
-}
-
-.f2 {
-  bottom: clamp(46px, 8vh, 88px);
-  right: clamp(12px, 5vw, 68px);
-  width: clamp(66px, 11vw, 128px);
-  transform: rotate(12deg);
-  animation: sway 8.8s ease-in-out infinite alternate-reverse;
-}
-
-.f3 {
-  top: clamp(32px, 12vh, 110px);
-  right: clamp(20px, 9vw, 120px);
-  width: clamp(44px, 7vw, 82px);
-  opacity: 0.72;
-  animation: sway 9.2s ease-in-out infinite alternate;
-}
-
-.petal {
-  position: absolute;
-  border-radius: 70% 30% 65% 35% / 60% 40% 60% 40%;
-  opacity: 0.55;
-  animation: drift var(--d, 11s) ease-in-out infinite alternate;
-}
-
-.p1 { width: 18px; height: 12px; background: #fff8e8; top: 18%; left: 22%; --d: 9.5s; }
-.p2 { width: 15px; height: 10px; background: #ffd0dc; top: 28%; left: 78%; --d: 11.5s; }
-.p3 { width: 20px; height: 13px; background: #ffd0dc; bottom: 26%; left: 12%; --d: 10.5s; }
-.p4 { width: 14px; height: 9px; background: #fff8e8; bottom: 20%; left: 68%; --d: 12.5s; }
-.p5 { width: 16px; height: 11px; background: #ffe48d; top: 62%; left: 86%; --d: 8.8s; }
-.p6 { width: 13px; height: 9px; background: #fff8e8; top: 46%; left: 7%; --d: 13s; }
-
-@keyframes sway {
-  from { transform: translateY(0) rotate(-6deg); }
-  to { transform: translateY(-8px) rotate(6deg); }
-}
-
-@keyframes drift {
-  from { transform: translate3d(0, 0, 0) rotate(0deg); }
-  to { transform: translate3d(14px, -18px, 0) rotate(28deg); }
-}
-
-@keyframes logoIn {
-  from { opacity: 0; transform: translateY(14px) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
-.stage {
+.coming-soon__panel {
   position: relative;
   z-index: 1;
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: max(2rem, env(safe-area-inset-top)) clamp(1.25rem, 5vw, 3rem) clamp(1.5rem, 4vh, 2.5rem);
+  width: min(720px, calc(100vw - 32px));
   text-align: center;
+  padding: clamp(28px, 5vw, 48px);
+  border: 4px solid #1f3d22;
+  border-radius: 28px;
+  background: rgba(255, 253, 245, 0.96);
+  box-shadow: 0 10px 0 #1f3d22;
 }
-
-.content {
-  width: min(100%, 38rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(0.85rem, 2.4vh, 1.35rem);
-  animation: logoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.coming-soon__logo-wrap {
+  display: inline-block;
   padding: 0;
-  margin: 0;
-  background: none;
-  border: 0;
-  cursor: default;
+  margin: 0 auto 12px;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  cursor: default;
 }
-
-.brand-svg {
+.coming-soon__logo {
   display: block;
-  width: clamp(86px, 14vw, 118px);
+  width: min(176px, 42vw);
   height: auto;
-  filter: drop-shadow(0 8px 12px rgba(47, 90, 59, 0.24));
-  animation: bob 5.4s ease-in-out 0.6s infinite;
+  margin: 0 auto;
+  -webkit-user-drag: none;
 }
-
-.wordmark {
-  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-  background: var(--cream);
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 0.3rem 1.05rem;
-  box-shadow: 0 3px 0 rgba(47, 90, 59, 0.32);
+.coming-soon__eyebrow {
+  margin: 0 0 8px;
+  font: 700 0.78rem Fredoka, "Trebuchet MS", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #1f3d22;
 }
-
-h1 {
-  margin: 0.15rem 0 0;
-  font-size: clamp(1.9rem, 5vw, 2.95rem);
-  line-height: 1.12;
-  font-weight: 700;
-  color: var(--ink);
-  text-shadow: 0 2px 0 rgba(255, 255, 240, 0.55);
-}
-
-.lead {
+.coming-soon__panel h1 {
   margin: 0;
-  max-width: 30rem;
-  font-size: clamp(1rem, 2.2vw, 1.16rem);
-  line-height: 1.5;
-  font-weight: 500;
-  color: var(--ink-soft);
+  font: 700 clamp(2.7rem, 10vw, 5.5rem)/0.95 Fredoka, "Trebuchet MS", sans-serif;
+  color: #1f3d22;
 }
-
-.countdown {
+.coming-soon__panel--dev h1 {
+  font-size: clamp(2rem, 6.2vw, 3.6rem);
+  line-height: 1.04;
+}
+.coming-soon__message {
+  max-width: 38ch;
+  margin: 18px auto 24px;
+  font-size: clamp(1rem, 2.8vw, 1.18rem);
+  line-height: 1.5;
+  color: #26402a;
+}
+.coming-soon__panel--dev .coming-soon__message {
+  margin-bottom: 6px;
+}
+.coming-soon__countdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(0.5rem, 2vw, 0.9rem);
-  width: min(100%, 28rem);
-  margin-top: 0.55rem;
+  gap: clamp(6px, 2vw, 12px);
 }
-
-.unit {
-  background: var(--cream);
-  border: 3px solid var(--ink);
-  border-radius: 20px;
-  padding: clamp(0.75rem, 2.2vw, 1.05rem) 0.4rem;
-  box-shadow: 0 4px 0 rgba(47, 90, 59, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.72);
+.coming-soon__unit {
+  min-width: 0;
+  padding: 12px 4px;
+  border: 3px solid #1f3d22;
+  border-radius: 16px;
+  background: #fff6d6;
+  box-shadow: 0 5px 0 #1f3d22;
 }
-
-.value {
+.coming-soon__unit strong {
   display: block;
-  font-size: clamp(1.45rem, 4.4vw, 2.15rem);
-  font-weight: 700;
-  line-height: 1.05;
-  color: var(--ink);
+  font: 700 clamp(1.55rem, 6vw, 2.8rem)/1 Fredoka, "Trebuchet MS", sans-serif;
+  color: #1f3d22;
   font-variant-numeric: tabular-nums;
 }
-
-.label {
+.coming-soon__unit span {
   display: block;
-  margin-top: 0.3rem;
-  font-size: clamp(0.68rem, 1.6vw, 0.76rem);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: #26402a;
 }
-
-.open-date {
-  margin: 0.3rem 0 0;
-  font-size: clamp(0.86rem, 1.8vw, 0.95rem);
-  font-weight: 600;
-  color: var(--ink);
-  background: rgba(251, 241, 214, 0.72);
-  border: 2px solid rgba(47, 90, 59, 0.25);
-  border-radius: 999px;
-  padding: 0.38rem 1rem;
-}
-
-.site-footer {
+.coming-soon__footer {
   position: relative;
   z-index: 1;
-  flex-shrink: 0;
   width: 100%;
+  margin-top: 18px;
   text-align: center;
-  padding: 0.9rem 1rem max(1.1rem, env(safe-area-inset-bottom));
-  font-size: clamp(0.74rem, 1.4vw, 0.82rem);
-  font-weight: 600;
-  color: rgba(47, 90, 59, 0.82);
-  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #102114;
 }
-
-@media (max-width: 420px) {
-  .site-footer {
-    white-space: normal;
+@media (max-width: 480px) {
+  .coming-soon__panel {
+    padding: 24px 14px 20px;
+    border-radius: 22px;
+  }
+  .coming-soon__logo {
+    width: 128px;
+  }
+  .coming-soon__countdown {
+    gap: 5px;
+  }
+  .coming-soon__unit {
+    padding: 10px 2px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+  .coming-soon__unit strong {
+    font-size: 1.55rem;
+  }
+  .coming-soon__unit span {
+    font-size: 0.68rem;
+  }
+  .coming-soon__footer {
+    font-size: 0.7rem;
   }
 }
-
 @media (max-height: 520px) and (orientation: landscape) {
-  .stage {
-    padding-top: 1rem;
-    padding-bottom: 0.75rem;
+  .coming-soon {
+    padding-top: 12px;
+    padding-bottom: 10px;
   }
-  .brand-svg {
-    width: 72px;
+  .coming-soon__panel {
+    padding: 18px 24px;
   }
-  .content {
-    gap: 0.55rem;
+  .coming-soon__logo {
+    width: 96px;
   }
-  .countdown {
-    margin-top: 0.25rem;
+  .coming-soon__message {
+    margin: 10px auto 14px;
   }
-  .site-footer {
-    padding: 0.45rem 1rem 0.6rem;
+  .coming-soon__footer {
+    margin-top: 10px;
   }
 }
 
 /* Modal discreto (aberto apenas após 5 toques no logótipo em < 3s no site dev) */
-.auth-backdrop {
+.fe-auth-backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: grid;
   place-items: center;
-  padding: 1.25rem;
-  background: rgba(34, 64, 41, 0.46);
+  padding: 20px;
+  background: rgba(16, 33, 20, 0.52);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
-
-.auth-backdrop[hidden] {
+.fe-auth-backdrop[hidden] {
   display: none;
 }
-
-.auth-dialog {
-  width: min(100%, 22.5rem);
-  background: var(--cream);
-  border: 3px solid var(--ink);
+.fe-auth-dialog {
+  width: min(100%, 360px);
+  padding: 26px 24px 22px;
+  border: 4px solid #1f3d22;
   border-radius: 24px;
-  padding: 1.5rem 1.45rem 1.35rem;
-  box-shadow: 0 8px 0 rgba(47, 90, 59, 0.45), 0 22px 44px rgba(25, 55, 32, 0.34);
+  background: #fffdf5;
+  box-shadow: 0 8px 0 #1f3d22;
   text-align: left;
-  animation: logoIn 0.22s ease-out both;
 }
-
-.auth-dialog h2 {
-  margin: 0 0 1rem;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--ink);
+.fe-auth-dialog h2 {
+  margin: 0 0 16px;
+  font: 700 1.35rem Fredoka, "Trebuchet MS", sans-serif;
+  color: #1f3d22;
   text-align: center;
 }
-
-.auth-dialog form {
+.fe-auth-dialog form {
   display: grid;
-  gap: 0.85rem;
+  gap: 12px;
 }
-
-.auth-dialog label {
+.fe-auth-dialog label {
   display: grid;
-  gap: 0.3rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--ink);
+  gap: 5px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #1f3d22;
 }
-
-.auth-dialog input {
+.fe-auth-dialog input {
   width: 100%;
-  padding: 0.72rem 0.9rem;
-  border: 2.5px solid var(--ink);
-  border-radius: 14px;
+  padding: 11px 13px;
+  border: 3px solid #1f3d22;
+  border-radius: 12px;
   background: #ffffff;
-  color: var(--ink);
+  color: #1f3d22;
   font: inherit;
   font-size: 1rem;
   outline: none;
 }
-
-.auth-dialog input:focus {
-  border-color: var(--leaf);
-  box-shadow: 0 0 0 4px rgba(73, 173, 43, 0.22);
+.fe-auth-dialog input:focus {
+  border-color: #49ad2b;
+  box-shadow: 0 0 0 3px rgba(139, 220, 92, 0.45);
 }
-
-.auth-dialog button[type="submit"] {
-  margin-top: 0.2rem;
-  width: 100%;
-  padding: 0.8rem 1rem;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  background: linear-gradient(180deg, #6fcf41 0%, #49ad2b 100%);
-  color: #ffffff;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
+.fe-auth-dialog button[type="submit"] {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 10px 14px;
+  border: 3px solid #1f3d22;
+  border-radius: 12px;
+  background: #f5c542;
+  color: #1f3d22;
+  font: 700 1rem Fredoka, "Trebuchet MS", sans-serif;
   cursor: pointer;
-  box-shadow: 0 4px 0 rgba(47, 90, 59, 0.45);
+  box-shadow: 0 4px 0 #1f3d22;
 }
-
-.auth-dialog button[type="submit"]:hover {
-  background: linear-gradient(180deg, #62c435 0%, #3d9523 100%);
-}
-
-.auth-dialog button[type="submit"]:active {
+.fe-auth-dialog button[type="submit"]:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(47, 90, 59, 0.45);
+  box-shadow: 0 2px 0 #1f3d22;
 }
-
-.auth-dialog button[type="submit"]:disabled {
+.fe-auth-dialog button[type="submit"]:disabled {
   opacity: 0.72;
   cursor: wait;
 }
-
-.auth-status {
-  min-height: 1.25rem;
-  margin: 0.75rem 0 0;
+.fe-auth-status {
+  min-height: 1.25em;
+  margin: 12px 0 0;
   text-align: center;
   font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--danger);
+  font-weight: 800;
+  color: #b4234a;
 }
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  * {
+    scroll-behavior: auto !important;
     animation: none !important;
     transition: none !important;
   }
@@ -473,7 +325,8 @@ function buildHeaders({ isDev = false, scriptHash = null }) {
     isDev ? "form-action 'self'" : "form-action 'none'",
     `script-src ${scriptSrc}`,
     "style-src 'unsafe-inline'",
-    "img-src data:",
+    "font-src 'self'",
+    "img-src 'self' data:",
     isDev ? "connect-src 'self'" : "connect-src 'none'"
   ].join('; ');
 
@@ -502,17 +355,18 @@ function renderDocument({ title, robotsMeta, bodyHtml, inlineScript = '' }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#a9d96f">
+  <meta name="theme-color" content="#8bdc5c">
+  <link rel="icon" type="image/svg+xml" href="/__bloqueio/favicon.svg">
   ${robotsMeta}
   <title>${escapeHtml(title)}</title>
-  <style>${SHARED_CSS}</style>
+  <style>${JOGUEAGORA_CSS}</style>
 </head>
 <body>
-  ${PETALS_HTML}
-  <main class="stage">
+  <main class="coming-soon" lang="pt-PT">
+    <div class="coming-soon__glow" aria-hidden="true"></div>
     ${bodyHtml}
+    <footer class="coming-soon__footer">&copy; Light Group 2026 &mdash; Todos os direitos reservados.</footer>
   </main>
-  <footer class="site-footer">&copy; 2026 Light Group. Todos os direitos reservados.</footer>
   ${scriptTag}
 </body>
 </html>`;
@@ -520,8 +374,6 @@ function renderDocument({ title, robotsMeta, bodyHtml, inlineScript = '' }) {
 
 export async function buildPublicBlockResponse({ openAtMs, status = 503 }) {
   const safeMs = Number.isFinite(openAtMs) ? openAtMs : null;
-  const openIso = safeMs !== null ? new Date(safeMs).toISOString() : '';
-
   const inlineScript = safeMs === null ? '' : `(() => {
   const target = ${safeMs};
   const elDays = document.getElementById('cd-days');
@@ -537,7 +389,7 @@ export async function buildPublicBlockResponse({ openAtMs, status = 503 }) {
     const hours = Math.floor((totalSec % 86400) / 3600);
     const mins = Math.floor((totalSec % 3600) / 60);
     const secs = totalSec % 60;
-    if (elDays) elDays.textContent = String(days).padStart(2, '0');
+    if (elDays) elDays.textContent = pad(days);
     if (elHours) elHours.textContent = pad(hours);
     if (elMins) elMins.textContent = pad(mins);
     if (elSecs) elSecs.textContent = pad(secs);
@@ -553,23 +405,21 @@ export async function buildPublicBlockResponse({ openAtMs, status = 503 }) {
   const scriptHash = inlineScript ? await scriptSha256Base64(inlineScript) : null;
   const countdownHtml = safeMs === null
     ? ''
-    : `<div class="countdown" role="timer" aria-live="off" aria-label="Contagem decrescente até à abertura">
-        <div class="unit"><span class="value" id="cd-days">--</span><span class="label">Dias</span></div>
-        <div class="unit"><span class="value" id="cd-hours">--</span><span class="label">Horas</span></div>
-        <div class="unit"><span class="value" id="cd-mins">--</span><span class="label">Min</span></div>
-        <div class="unit"><span class="value" id="cd-secs">--</span><span class="label">Seg</span></div>
-      </div>
-      <p class="open-date">Abertura oficial: 15 de janeiro de 2027, 00:00 (Lisboa)</p>
-      <noscript><p class="open-date">Data de abertura: ${escapeHtml(openIso)}</p></noscript>`;
+    : `<div class="coming-soon__countdown" role="timer" aria-label="Contagem até ao lançamento">
+        <div class="coming-soon__unit"><strong id="cd-days">00</strong><span>Dias</span></div>
+        <div class="coming-soon__unit"><strong id="cd-hours">00</strong><span>Horas</span></div>
+        <div class="coming-soon__unit"><strong id="cd-mins">00</strong><span>Minutos</span></div>
+        <div class="coming-soon__unit"><strong id="cd-secs">00</strong><span>Segundos</span></div>
+      </div>`;
 
   const html = renderDocument({
-    title: 'FloristEver — Abre em breve',
+    title: 'FloristEver — Em breve',
     robotsMeta: '',
-    bodyHtml: `<section class="content">
-      <div class="brand-mark">${LOGO_SVG}</div>
-      <span class="wordmark">FloristEver</span>
-      <h1>O jardim abre em breve</h1>
-      <p class="lead">Estamos a cuidar das últimas flores e ramos antes da abertura oficial.</p>
+    bodyHtml: `<section class="coming-soon__panel" aria-labelledby="coming-soon-title">
+      <div class="coming-soon__logo-wrap"><img class="coming-soon__logo" src="/__bloqueio/favicon.svg" alt="FloristEver"></div>
+      <p class="coming-soon__eyebrow">FloristEver</p>
+      <h1 id="coming-soon-title">Em breve</h1>
+      <p class="coming-soon__message">${safeMs === null ? 'A data de lançamento está a ser atualizada.' : 'Estamos a preparar o próximo passo.'}</p>
       ${countdownHtml}
     </section>`,
     inlineScript
@@ -663,14 +513,14 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
   const html = renderDocument({
     title: 'FloristEver — Versão de desenvolvimento',
     robotsMeta: '<meta name="robots" content="noindex, nofollow, noarchive">',
-    bodyHtml: `<section class="content">
-      <div class="brand-mark" id="fe-brand">${LOGO_SVG}</div>
-      <span class="wordmark">FloristEver</span>
-      <h1>Versão de desenvolvimento</h1>
-      <p class="lead">Acesso reservado à equipa FloristEver.</p>
+    bodyHtml: `<section class="coming-soon__panel coming-soon__panel--dev" aria-labelledby="coming-soon-title">
+      <div class="coming-soon__logo-wrap" id="fe-brand"><img class="coming-soon__logo" src="/__bloqueio/favicon.svg" alt="FloristEver"></div>
+      <p class="coming-soon__eyebrow">FloristEver</p>
+      <h1 id="coming-soon-title">Versão de desenvolvimento</h1>
+      <p class="coming-soon__message">Acesso reservado à equipa FloristEver.</p>
     </section>
-    <div id="fe-gate" class="auth-backdrop" hidden>
-      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="fe-gate-title">
+    <div id="fe-gate" class="fe-auth-backdrop" hidden>
+      <div class="fe-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="fe-gate-title">
         <h2 id="fe-gate-title">Área reservada</h2>
         <form id="fe-gate-form" method="post" action="/__dev-login" autocomplete="off">
           <label for="fe-gate-u">Utilizador
@@ -681,7 +531,7 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
           </label>
           <button id="fe-gate-submit" type="submit">Entrar</button>
         </form>
-        <p id="fe-gate-status" class="auth-status" role="alert" aria-live="polite"></p>
+        <p id="fe-gate-status" class="fe-auth-status" role="alert" aria-live="polite"></p>
       </div>
     </div>`,
     inlineScript
@@ -694,18 +544,18 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
 }
 
 export function buildUnavailableResponse({ isDev = false } = {}) {
-  const heading = isDev ? 'Versão de desenvolvimento' : 'O jardim abre em breve';
+  const heading = isDev ? 'Versão de desenvolvimento' : 'Em breve';
   const phrase = isDev
     ? 'Acesso reservado à equipa FloristEver.'
-    : 'Estamos a cuidar das últimas flores e ramos antes da abertura oficial.';
+    : 'Estamos a preparar o próximo passo.';
   const html = renderDocument({
-    title: isDev ? 'FloristEver — Versão de desenvolvimento' : 'FloristEver — Abre em breve',
+    title: isDev ? 'FloristEver — Versão de desenvolvimento' : 'FloristEver — Em breve',
     robotsMeta: isDev ? '<meta name="robots" content="noindex, nofollow, noarchive">' : '',
-    bodyHtml: `<section class="content">
-      <div class="brand-mark">${LOGO_SVG}</div>
-      <span class="wordmark">FloristEver</span>
-      <h1>${heading}</h1>
-      <p class="lead">${phrase}</p>
+    bodyHtml: `<section class="coming-soon__panel${isDev ? ' coming-soon__panel--dev' : ''}" aria-labelledby="coming-soon-title">
+      <div class="coming-soon__logo-wrap"><img class="coming-soon__logo" src="/__bloqueio/favicon.svg" alt="FloristEver"></div>
+      <p class="coming-soon__eyebrow">FloristEver</p>
+      <h1 id="coming-soon-title">${heading}</h1>
+      <p class="coming-soon__message">${phrase}</p>
     </section>`
   });
 
