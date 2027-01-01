@@ -1,298 +1,6 @@
 import { NOINDEX_HEADER, DEFAULT_GATE_HEADER, DEFAULT_GATE_VALUE } from './gate-auth.mjs';
 
-const JOGUEAGORA_CSS = `
-@font-face {
-  font-family: Fredoka;
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700;
-  src: url("/__bloqueio/fredoka-700.woff2") format("woff2");
-}
-@font-face {
-  font-family: Nunito;
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("/__bloqueio/nunito-400.woff2") format("woff2");
-}
-:root {
-  font-family: Nunito, "Segoe UI", sans-serif;
-  color: #26402a;
-  background: #8bdc5c;
-}
-* {
-  box-sizing: border-box;
-}
-html, body {
-  width: 100%;
-  min-width: 0;
-  min-height: 100%;
-  min-height: 100dvh;
-  margin: 0;
-  background: #8bdc5c;
-}
-body {
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-}
-.coming-soon {
-  position: relative;
-  width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  align-items: center;
-  padding: max(20px, env(safe-area-inset-top)) 20px max(12px, env(safe-area-inset-bottom));
-  background: #8bdc5c;
-  background-image:
-    radial-gradient(circle at 50% 18%, rgba(255, 244, 160, 0.78), transparent 42%),
-    linear-gradient(145deg, #77c950, #a3df73);
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-.coming-soon__glow {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  width: min(520px, 75vw);
-  height: min(520px, 75vw);
-  border-radius: 50%;
-  background: rgba(255, 246, 214, 0.24);
-  transform: translate(-50%, -54%);
-  filter: blur(12px);
-  pointer-events: none;
-}
-.coming-soon__panel {
-  position: relative;
-  z-index: 1;
-  width: min(720px, calc(100vw - 32px));
-  text-align: center;
-  padding: clamp(28px, 5vw, 48px);
-  border: 4px solid #1f3d22;
-  border-radius: 28px;
-  background: rgba(255, 253, 245, 0.96);
-  box-shadow: 0 10px 0 #1f3d22;
-}
-.coming-soon__logo-wrap {
-  display: inline-block;
-  padding: 0;
-  margin: 0 auto 12px;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  cursor: default;
-}
-.coming-soon__logo {
-  display: block;
-  width: min(176px, 42vw);
-  height: auto;
-  margin: 0 auto;
-  -webkit-user-drag: none;
-}
-.coming-soon__eyebrow {
-  margin: 0 0 8px;
-  font: 700 0.78rem Fredoka, "Trebuchet MS", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: #1f3d22;
-}
-.coming-soon__panel h1 {
-  margin: 0;
-  font: 700 clamp(2.7rem, 10vw, 5.5rem)/0.95 Fredoka, "Trebuchet MS", sans-serif;
-  color: #1f3d22;
-}
-.coming-soon__panel--dev h1 {
-  font-size: clamp(2rem, 6.2vw, 3.6rem);
-  line-height: 1.04;
-}
-.coming-soon__message {
-  max-width: 38ch;
-  margin: 18px auto 24px;
-  font-size: clamp(1rem, 2.8vw, 1.18rem);
-  line-height: 1.5;
-  color: #26402a;
-}
-.coming-soon__panel--dev .coming-soon__message {
-  margin-bottom: 6px;
-}
-.coming-soon__countdown {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(6px, 2vw, 12px);
-}
-.coming-soon__unit {
-  min-width: 0;
-  padding: 12px 4px;
-  border: 3px solid #1f3d22;
-  border-radius: 16px;
-  background: #fff6d6;
-  box-shadow: 0 5px 0 #1f3d22;
-}
-.coming-soon__unit strong {
-  display: block;
-  font: 700 clamp(1.55rem, 6vw, 2.8rem)/1 Fredoka, "Trebuchet MS", sans-serif;
-  color: #1f3d22;
-  font-variant-numeric: tabular-nums;
-}
-.coming-soon__unit span {
-  display: block;
-  margin-top: 6px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: #26402a;
-}
-.coming-soon__footer {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  margin-top: 18px;
-  text-align: center;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #102114;
-}
-@media (max-width: 480px) {
-  .coming-soon__panel {
-    padding: 24px 14px 20px;
-    border-radius: 22px;
-  }
-  .coming-soon__logo {
-    width: 128px;
-  }
-  .coming-soon__countdown {
-    gap: 5px;
-  }
-  .coming-soon__unit {
-    padding: 10px 2px;
-    border-width: 2px;
-    border-radius: 12px;
-  }
-  .coming-soon__unit strong {
-    font-size: 1.55rem;
-  }
-  .coming-soon__unit span {
-    font-size: 0.68rem;
-  }
-  .coming-soon__footer {
-    font-size: 0.7rem;
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .coming-soon {
-    padding-top: 12px;
-    padding-bottom: 10px;
-  }
-  .coming-soon__panel {
-    padding: 18px 24px;
-  }
-  .coming-soon__logo {
-    width: 96px;
-  }
-  .coming-soon__message {
-    margin: 10px auto 14px;
-  }
-  .coming-soon__footer {
-    margin-top: 10px;
-  }
-}
 
-/* Modal discreto (aberto apenas após 5 toques no logótipo em < 3s no site dev) */
-.fe-auth-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(16, 33, 20, 0.52);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-.fe-auth-backdrop[hidden] {
-  display: none;
-}
-.fe-auth-dialog {
-  width: min(100%, 360px);
-  padding: 26px 24px 22px;
-  border: 4px solid #1f3d22;
-  border-radius: 24px;
-  background: #fffdf5;
-  box-shadow: 0 8px 0 #1f3d22;
-  text-align: left;
-}
-.fe-auth-dialog h2 {
-  margin: 0 0 16px;
-  font: 700 1.35rem Fredoka, "Trebuchet MS", sans-serif;
-  color: #1f3d22;
-  text-align: center;
-}
-.fe-auth-dialog form {
-  display: grid;
-  gap: 12px;
-}
-.fe-auth-dialog label {
-  display: grid;
-  gap: 5px;
-  font-size: 0.88rem;
-  font-weight: 800;
-  color: #1f3d22;
-}
-.fe-auth-dialog input {
-  width: 100%;
-  padding: 11px 13px;
-  border: 3px solid #1f3d22;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #1f3d22;
-  font: inherit;
-  font-size: 1rem;
-  outline: none;
-}
-.fe-auth-dialog input:focus {
-  border-color: #49ad2b;
-  box-shadow: 0 0 0 3px rgba(139, 220, 92, 0.45);
-}
-.fe-auth-dialog button[type="submit"] {
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 10px 14px;
-  border: 3px solid #1f3d22;
-  border-radius: 12px;
-  background: #f5c542;
-  color: #1f3d22;
-  font: 700 1rem Fredoka, "Trebuchet MS", sans-serif;
-  cursor: pointer;
-  box-shadow: 0 4px 0 #1f3d22;
-}
-.fe-auth-dialog button[type="submit"]:active {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 #1f3d22;
-}
-.fe-auth-dialog button[type="submit"]:disabled {
-  opacity: 0.72;
-  cursor: wait;
-}
-.fe-auth-status {
-  min-height: 1.25em;
-  margin: 12px 0 0;
-  text-align: center;
-  font-size: 0.86rem;
-  font-weight: 800;
-  color: #b4234a;
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    scroll-behavior: auto !important;
-    animation: none !important;
-    transition: none !important;
-  }
-}
-`;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -324,7 +32,7 @@ function buildHeaders({ isDev = false, scriptHash = null }) {
     "frame-ancestors 'none'",
     isDev ? "form-action 'self'" : "form-action 'none'",
     `script-src ${scriptSrc}`,
-    "style-src 'unsafe-inline'",
+    "style-src 'self'",
     "font-src 'self'",
     "img-src 'self' data:",
     isDev ? "connect-src 'self'" : "connect-src 'none'"
@@ -355,17 +63,27 @@ function renderDocument({ title, robotsMeta, bodyHtml, inlineScript = '' }) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#8bdc5c">
-  <link rel="icon" type="image/svg+xml" href="/__bloqueio/favicon.svg">
+  <meta name="theme-color" content="#fbf1d6">
+  <link rel="icon" type="image/jpeg" href="/__bloqueio/floristever-logo.jpg">
+  <link rel="stylesheet" href="/__bloqueio/gate.css">
   ${robotsMeta}
   <title>${escapeHtml(title)}</title>
-  <style>${JOGUEAGORA_CSS}</style>
 </head>
 <body>
   <main class="coming-soon" lang="pt-PT">
     <div class="coming-soon__glow" aria-hidden="true"></div>
+    <svg class="coming-soon__botanical coming-soon__botanical--left" viewBox="0 0 96 128" aria-hidden="true">
+      <path d="M47 120c4-30 4-57 2-82M49 73c-14-14-25-16-34-14 3 12 13 20 34 22m1 18c13-15 25-18 35-16-4 13-17 21-35 24" fill="none" stroke="#5fa36b" stroke-linecap="round" stroke-width="4"/>
+      <path d="M49 34c-16-8-17-20-4-29 12 8 13 19 4 29m0 0c-2-17 7-25 21-22 1 14-7 22-21 22m0 0C31 33 23 25 27 12c14-2 22 5 22 22m0 0c8-15 19-17 29-8-5 13-15 17-29 8" fill="#f4a6b8" stroke="#e0577d" stroke-linejoin="round" stroke-width="2"/>
+      <circle cx="49" cy="34" r="6" fill="#f7c948"/>
+    </svg>
+    <svg class="coming-soon__botanical coming-soon__botanical--right" viewBox="0 0 96 128" aria-hidden="true">
+      <path d="M47 120c4-30 4-57 2-82M49 73c-14-14-25-16-34-14 3 12 13 20 34 22m1 18c13-15 25-18 35-16-4 13-17 21-35 24" fill="none" stroke="#5fa36b" stroke-linecap="round" stroke-width="4"/>
+      <path d="M49 34c-16-8-17-20-4-29 12 8 13 19 4 29m0 0c-2-17 7-25 21-22 1 14-7 22-21 22m0 0C31 33 23 25 27 12c14-2 22 5 22 22m0 0c8-15 19-17 29-8-5 13-15 17-29 8" fill="#f4a6b8" stroke="#e0577d" stroke-linejoin="round" stroke-width="2"/>
+      <circle cx="49" cy="34" r="6" fill="#f7c948"/>
+    </svg>
     ${bodyHtml}
-    <footer class="coming-soon__footer">&copy; Light Group 2026 &mdash; Todos os direitos reservados.</footer>
+    <footer class="coming-soon__footer">&copy; 2026 Light Group. Todos os direitos reservados.</footer>
   </main>
   ${scriptTag}
 </body>
@@ -416,7 +134,7 @@ export async function buildPublicBlockResponse({ openAtMs, status = 503 }) {
     title: 'FloristEver — Em breve',
     robotsMeta: '',
     bodyHtml: `<section class="coming-soon__panel" aria-labelledby="coming-soon-title">
-      <div class="coming-soon__logo-wrap"><img class="coming-soon__logo" src="/__bloqueio/favicon.svg" alt="FloristEver"></div>
+      <div class="coming-soon__logo-wrap"><img class="coming-soon__logo" src="/__bloqueio/floristever-logo.jpg" alt="FloristEver"></div>
       <p class="coming-soon__eyebrow">FloristEver</p>
       <h1 id="coming-soon-title">Em breve</h1>
       <p class="coming-soon__message">${safeMs === null ? 'A data de lançamento está a ser atualizada.' : 'Estamos a preparar o próximo passo.'}</p>
@@ -464,6 +182,10 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
       taps = [];
       openModal();
     }
+  });
+
+  trigger.addEventListener('dragstart', (event) => {
+    event.preventDefault();
   });
 
   backdrop.addEventListener('click', (event) => {
@@ -514,7 +236,7 @@ export async function buildDevLoginResponse({ status = 401 } = {}) {
     title: 'FloristEver — Versão de desenvolvimento',
     robotsMeta: '<meta name="robots" content="noindex, nofollow, noarchive">',
     bodyHtml: `<section class="coming-soon__panel coming-soon__panel--dev" aria-labelledby="coming-soon-title">
-      <div class="coming-soon__logo-wrap" id="fe-brand"><img class="coming-soon__logo" src="/__bloqueio/favicon.svg" alt="FloristEver"></div>
+      <div class="coming-soon__logo-wrap" id="fe-brand"><img class="coming-soon__logo" src="/__bloqueio/floristever-logo.jpg" alt="FloristEver"></div>
       <p class="coming-soon__eyebrow">FloristEver</p>
       <h1 id="coming-soon-title">Versão de desenvolvimento</h1>
       <p class="coming-soon__message">Acesso reservado à equipa FloristEver.</p>
@@ -552,7 +274,7 @@ export function buildUnavailableResponse({ isDev = false } = {}) {
     title: isDev ? 'FloristEver — Versão de desenvolvimento' : 'FloristEver — Em breve',
     robotsMeta: isDev ? '<meta name="robots" content="noindex, nofollow, noarchive">' : '',
     bodyHtml: `<section class="coming-soon__panel${isDev ? ' coming-soon__panel--dev' : ''}" aria-labelledby="coming-soon-title">
-      <div class="coming-soon__logo-wrap"><img class="coming-soon__logo" src="/__bloqueio/favicon.svg" alt="FloristEver"></div>
+      <div class="coming-soon__logo-wrap"><img class="coming-soon__logo" src="/__bloqueio/floristever-logo.jpg" alt="FloristEver"></div>
       <p class="coming-soon__eyebrow">FloristEver</p>
       <h1 id="coming-soon-title">${heading}</h1>
       <p class="coming-soon__message">${phrase}</p>
