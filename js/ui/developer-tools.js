@@ -118,9 +118,7 @@ export class DeveloperToolsPanel {
       const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.() || protocol === 'capacitor:');
       const isElectronApp = protocol === 'file:';
       const isDevBuild = window.floristEverBuildInfo?.devMode === true;
-      const hasDevFlag = isDevBuild && (
-        window.location?.search?.includes('dev') || isLocalFullTestMode(window.location)
-      );
+      const hasDevFlag = window.location?.search?.includes('dev') || isLocalFullTestMode(window.location);
       if (isNativeApp || isElectronApp) {
         if (isDevBuild) return true;
       } else if (isLocalHost || hasDevFlag || isDevBuild) {
