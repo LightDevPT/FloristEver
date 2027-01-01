@@ -1,18 +1,9 @@
 import {
-  NOINDEX_HEADER,
-  SESSION_COOKIE_NAME,
-  applyNoStoreHeaders,
-  buildClearSessionCookie,
-  getCookieValue,
   getSiteMode,
-  parseDevUsers,
   parseOpenAtMs,
-  parseSessionSecret,
-  readEnv,
-  verifySessionToken
+  readEnv
 } from './_shared/gate-auth.mjs';
 import {
-  buildDevLoginResponse,
   buildNotFoundResponse,
   buildPlainBlockedResponse,
   buildPublicBlockResponse,
@@ -20,9 +11,12 @@ import {
 } from './_shared/gate-html.mjs';
 
 const GOOGLE_VERIFY_PATTERN = /^\/google[a-z0-9]+\.html$/i;
-const LOGIN_PATHS = new Set(['/__dev-login', '/.netlify/functions/dev-auth']);
-const LOGOUT_PATH = '/sair';
-const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+const LOGIN_PATHS = new Set(['/__dev-login', '/.netlify/functions/dev-auth', '/sair']);
+const STATIC_ICON_PATHS = new Set([
+  '/favicon.ico',
+  '/imagens/favicon.svg',
+  '/imagens/icons/favicon-v3.png'
+]);
 
 function isHtmlRequest(request, pathname) {
   if (pathname === '/' || pathname.toLowerCase().endsWith('.html') || pathname.toLowerCase().endsWith('.htm')) {
@@ -43,148 +37,56 @@ function finalizeHeadIfNeeded(request, response) {
   });
 }
 
-function cloneWithHeaders(response, mutate) {
-  const headers = new Headers(response.headers);
-  mutate(headers);
-  const body = NULL_BODY_STATUSES.has(response.status) ? null : response.body;
-  return new Response(body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers
-  });
-}
-
 export function createGateHandler({ envGetter = readEnv, nowFn = () => Date.now() } = {}) {
   return async function gateHandler(request, context) {
-    let mode = null;
     try {
-      mode = getSiteMode(envGetter);
       const url = new URL(request.url);
       const pathname = url.pathname;
       const lowerPath = pathname.toLowerCase();
       const wantsHtml = isHtmlRequest(request, pathname);
 
-      // Fail-closed se SITE_MODE estiver em falta ou inválido.
-      if (!mode) {
-        const res = wantsHtml
-          ? buildUnavailableResponse({ isDev: false })
-          : buildPlainBlockedResponse({ status: 503, isDev: false, message: 'Acesso temporariamente indisponível.' });
-        return finalizeHeadIfNeeded(request, res);
+      if (LOGIN_PATHS.has(lowerPath)) {
+        return finalizeHeadIfNeeded(request, buildNotFoundResponse());
       }
 
-      if (mode === 'publico') {
-        // Login/logout nunca existem no site público (mesmo após o lançamento).
-        if (LOGIN_PATHS.has(lowerPath) || lowerPath === LOGOUT_PATH) {
-          return finalizeHeadIfNeeded(request, buildNotFoundResponse({ isDev: false }));
-        }
+      if (getSiteMode(envGetter) !== 'publico') {
+        const response = wantsHtml
+          ? buildUnavailableResponse()
+          : buildPlainBlockedResponse({ status: 503, message: 'O FloristEver abre em breve.' });
+        return finalizeHeadIfNeeded(request, response);
+      }
 
-        // Exceções mínimas públicas (não expõem ficheiros do jogo).
-        if (
-          lowerPath === '/robots.txt'
-          || lowerPath === '/sitemap.xml'
-          || lowerPath === '/favicon.ico'
-          || GOOGLE_VERIFY_PATTERN.test(pathname)
-        ) {
-          return context.next();
-        }
-
-        const openAtMs = parseOpenAtMs(envGetter('GAME_OPEN_AT'));
-        if (openAtMs === null) {
-          const res = wantsHtml
-            ? buildUnavailableResponse({ isDev: false })
-            : buildPlainBlockedResponse({ status: 503, isDev: false, message: 'Acesso temporariamente indisponível.' });
-          return finalizeHeadIfNeeded(request, res);
-        }
-
-        if (nowFn() < openAtMs) {
-          const res = wantsHtml
-            ? await buildPublicBlockResponse({ openAtMs, status: 503 })
-            : buildPlainBlockedResponse({ status: 503, isDev: false, message: 'O FloristEver abre em breve.' });
-          return finalizeHeadIfNeeded(request, res);
-        }
-
+      if (
+        lowerPath === '/robots.txt'
+        || lowerPath === '/sitemap.xml'
+        || STATIC_ICON_PATHS.has(lowerPath)
+        || GOOGLE_VERIFY_PATTERN.test(pathname)
+      ) {
         return context.next();
       }
 
-      // SITE_MODE === 'dev'
-      if (lowerPath === '/robots.txt') {
-        const headers = new Headers({
-          'Content-Type': 'text/plain; charset=utf-8',
-          'Cache-Control': 'no-store, max-age=0',
-          'CDN-Cache-Control': 'no-store',
-          'Netlify-CDN-Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-          'X-Robots-Tag': NOINDEX_HEADER
-        });
-        return finalizeHeadIfNeeded(request, new Response('User-agent: *\nDisallow: /\n', { status: 200, headers }));
+      const openAtMs = parseOpenAtMs(envGetter('GAME_OPEN_AT'));
+      if (openAtMs === null) {
+        const response = wantsHtml
+          ? buildUnavailableResponse()
+          : buildPlainBlockedResponse({ status: 503, message: 'O FloristEver abre em breve.' });
+        return finalizeHeadIfNeeded(request, response);
       }
 
-      if (lowerPath === '/sitemap.xml') {
-        return finalizeHeadIfNeeded(request, buildNotFoundResponse({ isDev: true }));
+      if (nowFn() < openAtMs) {
+        const response = wantsHtml
+          ? await buildPublicBlockResponse({ openAtMs, status: 503 })
+          : buildPlainBlockedResponse({ status: 503, message: 'O FloristEver abre em breve.' });
+        return finalizeHeadIfNeeded(request, response);
       }
 
-      if (lowerPath === LOGOUT_PATH) {
-        const headers = new Headers({
-          Location: '/',
-          'Set-Cookie': buildClearSessionCookie(),
-          'Cache-Control': 'no-store, max-age=0',
-          'CDN-Cache-Control': 'no-store',
-          'Netlify-CDN-Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-          'Referrer-Policy': 'no-referrer',
-          'X-Robots-Tag': NOINDEX_HEADER
-        });
-        return new Response(null, { status: 302, headers });
-      }
-
-      if (LOGIN_PATHS.has(lowerPath)) {
-        const response = await context.next();
-        return cloneWithHeaders(response, (headers) => {
-          applyNoStoreHeaders(headers, { isDev: true, isBlocked: false, varyCookie: true });
-        });
-      }
-
-      if (lowerPath === '/favicon.ico') {
-        const response = await context.next();
-        return cloneWithHeaders(response, (headers) => {
-          headers.set('X-Robots-Tag', NOINDEX_HEADER);
-        });
-      }
-
-      const secret = parseSessionSecret(envGetter('SESSION_SECRET'));
-      const users = parseDevUsers(envGetter('DEV_USERS'));
-      if (!secret || !users) {
-        const res = wantsHtml
-          ? await buildDevLoginResponse({ status: 503 })
-          : buildPlainBlockedResponse({ status: 503, isDev: true, message: 'Acesso reservado.' });
-        return finalizeHeadIfNeeded(request, res);
-      }
-
-      const token = getCookieValue(request.headers.get('cookie'), SESSION_COOKIE_NAME);
-      const session = await verifySessionToken({
-        token,
-        secret,
-        users,
-        nowMs: nowFn()
-      });
-
-      if (!session) {
-        const res = wantsHtml
-          ? await buildDevLoginResponse({ status: 401 })
-          : buildPlainBlockedResponse({ status: 401, isDev: true, message: 'Autenticação necessária.' });
-        return finalizeHeadIfNeeded(request, res);
-      }
-
-      const response = await context.next();
-      return cloneWithHeaders(response, (headers) => {
-        applyNoStoreHeaders(headers, { isDev: true, isBlocked: false, varyCookie: true });
-      });
+      return context.next();
     } catch {
-      const isDev = mode === 'dev';
-      const res = isHtmlRequest(request, new URL(request.url).pathname)
-        ? buildUnavailableResponse({ isDev })
-        : buildPlainBlockedResponse({ status: 503, isDev, message: 'Acesso temporariamente indisponível.' });
-      return finalizeHeadIfNeeded(request, res);
+      const pathname = new URL(request.url).pathname;
+      const response = isHtmlRequest(request, pathname)
+        ? buildUnavailableResponse()
+        : buildPlainBlockedResponse({ status: 503, message: 'O FloristEver abre em breve.' });
+      return finalizeHeadIfNeeded(request, response);
     }
   };
 }
@@ -193,5 +95,12 @@ export default createGateHandler();
 
 export const config = {
   path: '/*',
-  excludedPath: ['/api/*', '/account/reset-password', '/sw.js', '/__bloqueio/*']
+  excludedPath: [
+    '/api/*',
+    '/account/reset-password',
+    '/sw.js',
+    '/__bloqueio/*',
+    '/imagens/favicon.svg',
+    '/imagens/icons/favicon-v3.png'
+  ]
 };
