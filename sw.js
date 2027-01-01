@@ -1,5 +1,5 @@
 // FloristEver Service Worker
-const CACHE_NAME = 'floristever-v100';
+const CACHE_NAME = 'floristever-v101';
 const ASSETS_TO_CACHE = [
   "./",
   "./FloristEver_Termos_e_Condicoes.md",
@@ -59,6 +59,7 @@ const ASSETS_TO_CACHE = [
   "./js/icons.js",
   "./js/light-login-client.js",
   "./js/main.js",
+  "./js/copyright-year.js",
   "./js/player-data-store.js",
   "./js/save-migrations.mjs",
   "./js/state.js",

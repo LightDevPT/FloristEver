@@ -21,7 +21,9 @@ input{flex:1;accent-color:var(--ac)}
 <body>
 <canvas id="c" width="1280" height="720" aria-label="Cinemático de apresentação do FloristEver"></canvas>
 <div class="bar"><button id="pp">Pausa</button><button id="rp">Reiniciar</button><input id="pr" type="range" min="0" max="1000" value="0" aria-label="Progresso"></div>
+<script src="../js/copyright-year.js"></script>
 <script>
+const COPYRIGHT_YEAR = globalThis.FloristEverCopyrightYear?.(undefined, null) || 2027;
 const c=document.getElementById('c'),x=c.getContext('2d'),O='#2f6b4f',PK='#e8527a',DUR=46;
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lp=(a,b,u)=>a+(b-a)*u;
 const ez=u=>1-Math.pow(1-cl(u),3);
@@ -100,7 +102,7 @@ function draw(){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,1280,720);x.lineJoin
  if(t<5)petals();
  if(t<5){title('FloristEver',640,300,130,.5,1-cl((t-4.2)/.7));x.globalAlpha=cl((t-2)/.6)*(1-cl((t-4.2)/.7));txt('Cultiva, colhe e vende flores.',640,395,36,'#fff');x.globalAlpha=1}
  if(t>=40){x.fillStyle='rgba(255,248,232,.55)';x.fillRect(0,0,1280,720);petals();title('FloristEver',640,250,120,40.3,1);x.globalAlpha=cl((t-41.8)/.6);txt('O teu jardim está à espera.',640,350,36,O);
-  rr(450,400,380,66,33,PK,O,5);txt('floristever.netlify.app',640,433,27,'#fff');txt('© Light Group 2026',640,690,16,O);x.globalAlpha=1}
+  rr(450,400,380,66,33,PK,O,5);txt('floristever.netlify.app',640,433,27,'#fff');txt('© Light Group '+COPYRIGHT_YEAR,640,690,16,O);x.globalAlpha=1}
  hud(ready);
  CAP.forEach(([a,b,s])=>{const al=cl((t-a)/.4)*cl((b-t)/.4);if(al>0){x.save();x.globalAlpha=al;x.font=F(30);const w=x.measureText(s).width+60;rr(640-w/2,622,w,56,28,'#fff8e8',O,4);txt(s,640,651,30,O);x.restore()}});
  const f=Math.max(...[5,12,19,27,34,40].map(b=>cl(1-Math.abs(t-b)/.35)));if(f>0){x.fillStyle=`rgba(255,248,232,${f*.95})`;x.fillRect(0,0,1280,720)}}

@@ -1,3 +1,4 @@
+import '../../../js/copyright-year.js';
 import { DEFAULT_GATE_HEADER, DEFAULT_GATE_VALUE } from './gate-auth.mjs';
 
 async function scriptSha256Base64(script) {
@@ -52,7 +53,7 @@ function renderDocument({ title, bodyHtml, inlineScript = '' }) {
 <body>
   <main class="coming-soon">
     ${bodyHtml}
-    <footer class="coming-soon__footer">&copy; 2027 Light Group · FloristEver. Todos os direitos reservados.</footer>
+    <footer class="coming-soon__footer">&copy; ${globalThis.FloristEverCopyrightYear()} Light Group · FloristEver. Todos os direitos reservados.</footer>
   </main>
   ${scriptTag}
 </body>
